@@ -353,10 +353,12 @@ impl RelayWindow {
         receive_page.set_margin_top(48);
         receive_page.set_margin_bottom(48);
 
-        let recv_icon = gtk::Image::from_icon_name("folder-download-symbolic");
-        recv_icon.set_pixel_size(52);
-        recv_icon.add_css_class("accent");
-        receive_page.append(&recv_icon);
+        let recv_spinner = gtk::Spinner::new();
+        recv_spinner.set_size_request(48, 48);
+        recv_spinner.set_halign(gtk::Align::Center);
+        recv_spinner.add_css_class("accent");
+        recv_spinner.set_spinning(true);
+        receive_page.append(&recv_spinner);
 
         let recv_title = gtk::Label::new(Some(tr("Ready to Receive", "Eşleşme İçin Bekleniyor")));
         recv_title.add_css_class("title-3");
@@ -371,20 +373,14 @@ impl RelayWindow {
         recv_sub.set_justify(gtk::Justification::Center);
         receive_page.append(&recv_sub);
 
-        let recv_status_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        recv_status_row.set_halign(gtk::Align::Center);
-        recv_status_row.set_margin_top(8);
-        let recv_spinner = gtk::Spinner::new();
-        recv_spinner.set_spinning(true);
-        recv_status_row.append(&recv_spinner);
         let recv_status_lbl = gtk::Label::new(Some(tr(
             "Listening via BLE & Wi-Fi…",
             "BLE ve Wi-Fi üzerinden dinleniyor…",
         )));
         recv_status_lbl.add_css_class("caption");
         recv_status_lbl.add_css_class("dim-label");
-        recv_status_row.append(&recv_status_lbl);
-        receive_page.append(&recv_status_row);
+        recv_status_lbl.set_margin_top(4);
+        receive_page.append(&recv_status_lbl);
 
         main_stack.add_named(&receive_page, Some("receive"));
         main_stack.set_visible_child_name("send");
@@ -398,6 +394,7 @@ impl RelayWindow {
         mode_pill.set_halign(gtk::Align::Center);
 
         let recv_tab_btn = gtk::ToggleButton::new();
+        recv_tab_btn.add_css_class("flat");
         let recv_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
         recv_tab_box.set_halign(gtk::Align::Center);
         let recv_tab_icon = gtk::Image::from_icon_name("folder-download-symbolic");
@@ -409,6 +406,7 @@ impl RelayWindow {
         recv_tab_btn.set_child(Some(&recv_tab_box));
 
         let send_tab_btn = gtk::ToggleButton::new();
+        send_tab_btn.add_css_class("flat");
         send_tab_btn.set_group(Some(&recv_tab_btn));
         send_tab_btn.set_active(true);
         let send_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
