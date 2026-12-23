@@ -75,6 +75,7 @@ pub struct RelayWindow {
     scan_spinner: gtk::DrawingArea,
     recv_idle_box: gtk::Box,
     recv_active_box: gtk::Box,
+    recv_active_icon: gtk::Image,
     recv_peer_lbl: gtk::Label,
     recv_file_lbl: gtk::Label,
     recv_progress_bar: gtk::ProgressBar,
@@ -513,6 +514,7 @@ impl RelayWindow {
             scan_spinner,
             recv_idle_box,
             recv_active_box,
+            recv_active_icon,
             recv_peer_lbl,
             recv_file_lbl,
             recv_progress_bar,
@@ -1546,6 +1548,9 @@ impl RelayWindow {
             self.recv_progress_bar.set_fraction(frac);
             match updated_rec.state {
                 TransferState::ReceivingFiles => {
+                    self.recv_active_icon.set_icon_name(Some("folder-download-symbolic"));
+                    self.recv_active_icon.remove_css_class("success");
+                    self.recv_active_icon.add_css_class("accent");
                     let pct = (frac * 100.0).round() as u32;
                     self.recv_progress_bar.set_text(Some(&format!("{pct}%")));
                     let speed = if updated_rec.speed_bps > 0.0 {
@@ -1561,9 +1566,17 @@ impl RelayWindow {
                     ));
                 }
                 TransferState::Finished => {
+                    self.recv_active_icon.set_icon_name(Some("emblem-ok-symbolic"));
+                    self.recv_active_icon.remove_css_class("accent");
+                    self.recv_active_icon.add_css_class("success");
                     self.recv_progress_bar.set_fraction(1.0);
                     self.recv_progress_bar.set_text(Some("100%"));
                     self.recv_speed_lbl.set_text(tr("Completed", "Tamamlandı"));
+                    let st = self.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || {
+                        st.recv_active_box.set_visible(false);
+                        st.recv_idle_box.set_visible(true);
+                    });
                 }
                 TransferState::Cancelled => {
                     self.recv_speed_lbl.set_text(tr("Cancelled", "İptal edildi"));
