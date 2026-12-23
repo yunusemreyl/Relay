@@ -9,6 +9,7 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::backend::BackendCmd;
 use crate::config::RelayConfig;
+use crate::i18n::tr;
 
 pub fn show_preferences_dialog(
     parent: &adw::ApplicationWindow,
@@ -17,27 +18,27 @@ pub fn show_preferences_dialog(
     on_saved: Rc<dyn Fn(&RelayConfig)>,
 ) {
     let dialog = adw::PreferencesDialog::builder()
-        .title("Relay Ayarları")
+        .title(tr("Relay Preferences", "Relay Ayarları"))
         .build();
 
     let page = adw::PreferencesPage::new();
 
     // --- Cihaz & Görünürlük ---
     let dev_group = adw::PreferencesGroup::builder()
-        .title("Cihaz ve Kimlik")
+        .title(tr("Device & Identity", "Cihaz ve Kimlik"))
         .build();
 
     let current = config.borrow().clone();
 
     let name_row = adw::EntryRow::builder()
-        .title("Cihaz Adı")
+        .title(tr("Device Name", "Cihaz Adı"))
         .text(&current.device_name)
         .show_apply_button(true)
         .build();
     dev_group.add(&name_row);
 
     let folder_row = adw::ActionRow::builder()
-        .title("İndirme Klasörü")
+        .title(tr("Download Folder", "İndirme Klasörü"))
         .subtitle(current.download_dir.to_string_lossy().as_ref())
         .activatable(true)
         .build();
@@ -46,30 +47,66 @@ pub fn show_preferences_dialog(
     dev_group.add(&folder_row);
 
     let bg_row = adw::SwitchRow::builder()
-        .title("Arka Planda Çalışmaya Devam Et")
-        .subtitle("Pencere kapatıldığında gelen aktarımları dinlemeyi sürdür")
+        .title(tr("Keep Running in Background", "Arka Planda Çalışmaya Devam Et"))
+        .subtitle(tr(
+            "Keep listening for incoming transfers when the window is closed",
+            "Pencere kapatıldığında gelen aktarımları dinlemeyi sürdür",
+        ))
         .active(current.keep_running_in_background)
         .build();
     dev_group.add(&bg_row);
+
+    let lang_model = gtk::StringList::new(&[
+        tr("Auto (System)", "Otomatik (Sistem)"),
+        "English",
+        "Türkçe",
+    ]);
+    let lang_row = adw::ComboRow::builder()
+        .title(tr("Language / Dil", "Dil / Language"))
+        .subtitle(tr(
+            "Takes full effect after reopening Relay",
+            "Tam etki için Relay'i yeniden başlatın",
+        ))
+        .model(&lang_model)
+        .build();
+    let lang_idx = match current.language.as_str() {
+        "en" => 1,
+        "tr" => 2,
+        _ => 0,
+    };
+    lang_row.set_selected(lang_idx);
+    dev_group.add(&lang_row);
 
     page.add(&dev_group);
 
     // --- Ağ & Hız Optimizasyonu ---
     let net_group = adw::PreferencesGroup::builder()
-        .title("Ağ ve Hız")
-        .description("Ortak Wi-Fi olmayan veya istemci izolasyonlu ağlar (ör. GSBWiFi) için doğrudan bağlantı ayarları")
+        .title(tr("Network & Speed", "Ağ ve Hız"))
+        .description(tr(
+            "Direct connection settings for networks without shared Wi-Fi or with client isolation",
+            "Ortak Wi-Fi olmayan veya istemci izolasyonlu ağlar (ör. GSBWiFi) için doğrudan bağlantı ayarları",
+        ))
         .build();
 
     let direct_wifi_row = adw::SwitchRow::builder()
-        .title("Doğrudan Wi-Fi Direct / Hotspot Önceliği")
-        .subtitle("Telefonun Wi-Fi Direct/Hotspot teklifini reddetmeden anında bağlan (en yüksek hız)")
+        .title(tr(
+            "Prefer Wi-Fi Direct / Hotspot",
+            "Doğrudan Wi-Fi Direct / Hotspot Önceliği",
+        ))
+        .subtitle(tr(
+            "Connect immediately without declining the phone's Wi-Fi Direct/Hotspot offer (fastest)",
+            "Telefonun Wi-Fi Direct/Hotspot teklifini reddetmeden anında bağlan (en yüksek hız)",
+        ))
         .active(current.prefer_direct_wifi)
         .build();
     net_group.add(&direct_wifi_row);
 
     let static_port_row = adw::SwitchRow::builder()
-        .title("Sabit TCP Portu Kullan")
-        .subtitle("Güvenlik duvarı kuralları için önerilir")
+        .title(tr("Use Static TCP Port", "Sabit TCP Portu Kullan"))
+        .subtitle(tr(
+            "Recommended for firewall rules",
+            "Güvenlik duvarı kuralları için önerilir",
+        ))
         .active(current.use_static_port)
         .build();
     net_group.add(&static_port_row);
@@ -83,7 +120,7 @@ pub fn show_preferences_dialog(
         0.0,
     );
     let port_row = adw::SpinRow::builder()
-        .title("Port Numarası")
+        .title(tr("Port Number", "Port Numarası"))
         .adjustment(&port_adj)
         .sensitive(current.use_static_port)
         .build();
@@ -130,7 +167,7 @@ pub fn show_preferences_dialog(
                 return;
             };
             let fd = gtk::FileDialog::builder()
-                .title("İndirme Klasörü Seç")
+                .title(tr("Select Download Folder", "İndirme Klasörü Seç"))
                 .modal(true)
                 .build();
             let apply = apply.clone();
@@ -158,6 +195,23 @@ pub fn show_preferences_dialog(
             let active = row.is_active();
             apply(Box::new(move |cfg| {
                 cfg.keep_running_in_background = active;
+            }));
+        });
+    }
+
+    // Language selector
+    {
+        let apply = apply_change.clone();
+        lang_row.connect_selected_notify(move |row| {
+            let code = match row.selected() {
+                1 => "en",
+                2 => "tr",
+                _ => "auto",
+            };
+            crate::i18n::set_language(code);
+            let code_str = code.to_string();
+            apply(Box::new(move |cfg| {
+                cfg.language = code_str;
             }));
         });
     }

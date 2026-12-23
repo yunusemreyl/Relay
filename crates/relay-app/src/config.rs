@@ -5,6 +5,10 @@ use directories::{BaseDirs, UserDirs};
 use rqs_lib::Visibility;
 use serde::{Deserialize, Serialize};
 
+fn default_language() -> String {
+    "auto".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RelayConfig {
     pub device_name: String,
@@ -14,6 +18,8 @@ pub struct RelayConfig {
     pub static_port: u32,
     pub prefer_direct_wifi: bool,
     pub keep_running_in_background: bool,
+    #[serde(default = "default_language")]
+    pub language: String,
 }
 
 impl Default for RelayConfig {
@@ -40,6 +46,7 @@ impl Default for RelayConfig {
             static_port: 9301,
             prefer_direct_wifi: true,
             keep_running_in_background: false,
+            language: default_language(),
         }
     }
 }

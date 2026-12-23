@@ -19,6 +19,7 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::backend::{BackendCmd, UiEvent};
 use crate::config::RelayConfig;
+use crate::i18n::tr;
 use crate::ui::preferences::show_preferences_dialog;
 
 #[derive(Clone)]
@@ -139,7 +140,7 @@ impl RelayWindow {
         rename_btn.add_css_class("flat");
         rename_btn.add_css_class("circular");
         rename_btn.add_css_class("hero-edit-btn");
-        rename_btn.set_tooltip_text(Some("Cihaz Adını Değiştir"));
+        rename_btn.set_tooltip_text(Some(tr("Rename Device", "Cihaz Adını Değiştir")));
         title_row.append(&rename_btn);
 
         hero_left.append(&title_row);
@@ -147,7 +148,7 @@ impl RelayWindow {
         let vis_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         vis_row.set_valign(gtk::Align::Center);
 
-        let vis_prefix = gtk::Label::new(Some("Kimler paylaşabilir:"));
+        let vis_prefix = gtk::Label::new(Some(tr("Who can share:", "Kimler paylaşabilir:")));
         vis_prefix.add_css_class("vis-caption");
         vis_row.append(&vis_prefix);
 
@@ -171,16 +172,16 @@ impl RelayWindow {
         let history_btn = gtk::Button::new();
         history_btn.add_css_class("flat");
         history_btn.add_css_class("history-btn");
-        history_btn.set_tooltip_text(Some("Dosya Geçmişi"));
+        history_btn.set_tooltip_text(Some(tr("Transfer History", "Dosya Geçmişi")));
         let history_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         history_box.append(&gtk::Image::from_icon_name("document-open-recent-symbolic"));
-        history_box.append(&gtk::Label::new(Some("Dosya Geçmişi")));
+        history_box.append(&gtk::Label::new(Some(tr("Transfer History", "Dosya Geçmişi"))));
         history_btn.set_child(Some(&history_box));
         hero_right.append(&history_btn);
 
         let menu_btn = gtk::MenuButton::builder()
             .icon_name("view-more-symbolic")
-            .tooltip_text("Menü")
+            .tooltip_text(tr("Menu", "Menü"))
             .build();
         menu_btn.add_css_class("flat");
         menu_btn.add_css_class("circular");
@@ -192,13 +193,13 @@ impl RelayWindow {
         pop_box.set_margin_start(6);
         pop_box.set_margin_end(6);
 
-        let pop_rename = gtk::Button::with_label("Cihaz Adını Değiştir");
+        let pop_rename = gtk::Button::with_label(tr("Rename Device", "Cihaz Adını Değiştir"));
         pop_rename.add_css_class("flat");
-        let pop_prefs = gtk::Button::with_label("Ayarlar");
+        let pop_prefs = gtk::Button::with_label(tr("Preferences", "Ayarlar"));
         pop_prefs.add_css_class("flat");
-        let pop_rescan = gtk::Button::with_label("Taramayı Yenile");
+        let pop_rescan = gtk::Button::with_label(tr("Rescan Devices", "Taramayı Yenile"));
         pop_rescan.add_css_class("flat");
-        let pop_about = gtk::Button::with_label("Relay Hakkında");
+        let pop_about = gtk::Button::with_label(tr("About Relay", "Relay Hakkında"));
         pop_about.add_css_class("flat");
 
         pop_box.append(&pop_rename);
@@ -218,7 +219,7 @@ impl RelayWindow {
         relay_card.set_vexpand(true);
 
         let card_hint = gtk::Label::new(Some(
-            "Dosyaları buraya sürükleyip bırakın veya göndermek için bir cihaza tıklayın",
+            tr("Drag and drop files here or click a device to send", "Dosyaları buraya sürükleyip bırakın veya göndermek için bir cihaza tıklayın"),
         ));
         card_hint.add_css_class("card-hint");
         card_hint.set_wrap(true);
@@ -249,14 +250,14 @@ impl RelayWindow {
         let clear_btn = gtk::Button::from_icon_name("window-close-symbolic");
         clear_btn.add_css_class("flat");
         clear_btn.add_css_class("circular");
-        clear_btn.set_tooltip_text(Some("Seçimi Temizle"));
+        clear_btn.set_tooltip_text(Some(tr("Clear Selection", "Seçimi Temizle")));
         queued_pill.append(&clear_btn);
 
         relay_card.append(&queued_pill);
 
         // Section header inside card
         let sec_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let sec_lbl = gtk::Label::new(Some("Yakındaki Cihazlar"));
+        let sec_lbl = gtk::Label::new(Some(tr("Nearby Devices", "Yakındaki Cihazlar")));
         sec_lbl.add_css_class("section-caption");
         sec_lbl.set_halign(gtk::Align::Start);
         sec_lbl.set_hexpand(true);
@@ -291,12 +292,12 @@ impl RelayWindow {
         empty_icon.add_css_class("dim-label");
         empty_box.append(&empty_icon);
 
-        let empty_title = gtk::Label::new(Some("Yakındaki cihazlar aranıyor…"));
+        let empty_title = gtk::Label::new(Some(tr("Looking for nearby devices…", "Yakındaki cihazlar aranıyor…")));
         empty_title.add_css_class("heading");
         empty_box.append(&empty_title);
 
         let empty_sub = gtk::Label::new(Some(
-            "Telefonunuzda Quick Share'in açık ve görünür olduğundan emin olun",
+            tr("Make sure Quick Share is turned on and visible on your phone", "Telefonunuzda Quick Share'in açık ve görünür olduğundan emin olun"),
         ));
         empty_sub.add_css_class("dim-label");
         empty_sub.add_css_class("caption");
@@ -314,7 +315,7 @@ impl RelayWindow {
 
         let bottom_btn_content = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         bottom_btn_content.append(&gtk::Image::from_icon_name("document-open-symbolic"));
-        bottom_btn_content.append(&gtk::Label::new(Some("Dosya Seç")));
+        bottom_btn_content.append(&gtk::Label::new(Some(tr("Select Files", "Dosya Seç"))));
         bottom_btn.set_child(Some(&bottom_btn_content));
         outer_box.append(&bottom_btn);
 
@@ -486,7 +487,7 @@ impl RelayWindow {
                         st_inner
                             .window
                             .set_hide_on_close(new_cfg.keep_running_in_background);
-                        st_inner.show_toast("Ayarlar güncellendi");
+                        st_inner.show_toast(tr("Preferences updated", "Ayarlar güncellendi"));
                     }),
                 );
             });
@@ -499,7 +500,7 @@ impl RelayWindow {
                 let _ = st.cmd_tx.send(BackendCmd::StopDiscovery);
                 let _ = st.cmd_tx.send(BackendCmd::StartDiscovery);
                 st.scan_spinner.set_spinning(true);
-                st.show_toast("Yakındaki cihazlar yeniden taranıyor…");
+                st.show_toast(tr("Rescanning nearby devices…", "Yakındaki cihazlar yeniden taranıyor…"));
             });
         }
         {
@@ -512,7 +513,7 @@ impl RelayWindow {
                     .application_icon("io.github.yunus.Relay")
                     .version("0.1.0")
                     .developer_name("Yunus")
-                    .comments("Saf Rust ile yazılmış yüksek hızlı GTK4/libadwaita Quick Share istemcisi (BLE + 5 GHz Wi-Fi Direct)")
+                    .comments(tr("High-speed GTK4/libadwaita Quick Share client written in pure Rust (BLE + 5 GHz Wi-Fi Direct)", "Saf Rust ile yazılmış yüksek hızlı GTK4/libadwaita Quick Share istemcisi (BLE + 5 GHz Wi-Fi Direct)"))
                     .build();
                 about.present(Some(&win));
             });
@@ -613,7 +614,7 @@ impl RelayWindow {
 
     fn open_file_picker(self: &Rc<Self>, send_to_after: Option<EndpointInfo>) {
         let fd = gtk::FileDialog::builder()
-            .title("Gönderilecek Dosyaları Seç")
+            .title(tr("Select Files to Send", "Gönderilecek Dosyaları Seç"))
             .modal(true)
             .build();
         let st = self.clone();
@@ -664,29 +665,29 @@ impl RelayWindow {
         };
         self.hero_title.set_text(&new_name);
         let _ = self.cmd_tx.send(BackendCmd::UpdateConfig(cloned));
-        self.show_toast(&format!("Cihaz adı \"{new_name}\" olarak güncellendi"));
+        self.show_toast(&format!("{} \"{new_name}\"", tr("Device name updated to", "Cihaz adı güncellendi:")));
     }
 
     fn show_rename_dialog(self: &Rc<Self>) {
         if self.has_active_transfer() {
-            self.show_toast("Aktarım devam ederken cihaz adı değiştirilemez");
+            self.show_toast(tr("Cannot rename device while a transfer is in progress", "Aktarım devam ederken cihaz adı değiştirilemez"));
             return;
         }
         let current_name = self.config.borrow().device_name.clone();
         let dialog = adw::AlertDialog::builder()
-            .heading("Cihaz Adını Değiştir")
-            .body("Yakındaki cihazlar bilgisayarınızı bu adla görecek.")
+            .heading(tr("Rename Device", "Cihaz Adını Değiştir"))
+            .body(tr("Nearby devices will see your computer with this name.", "Yakındaki cihazlar bilgisayarınızı bu adla görecek."))
             .build();
 
         let entry = gtk::Entry::new();
         entry.set_text(&current_name);
         entry.set_max_length(32);
-        entry.set_placeholder_text(Some("Cihaz adı"));
+        entry.set_placeholder_text(Some(tr("Device name", "Cihaz adı")));
         entry.set_margin_top(6);
         dialog.set_extra_child(Some(&entry));
 
-        dialog.add_response("cancel", "İptal");
-        dialog.add_response("save", "Kaydet");
+        dialog.add_response("cancel", tr("Cancel", "İptal"));
+        dialog.add_response("save", tr("Save", "Kaydet"));
         dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("save"));
         dialog.set_close_response("cancel");
@@ -728,7 +729,7 @@ impl RelayWindow {
         let dev_name = endpoint
             .name
             .clone()
-            .unwrap_or_else(|| "Cihaz".to_string());
+            .unwrap_or_else(|| tr("Device", "Cihaz").to_string());
         let total_bytes: u64 = paths
             .iter()
             .filter_map(|p| fs::metadata(p).ok().map(|m| m.len()))
@@ -739,7 +740,7 @@ impl RelayWindow {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "Dosya aktarımı".to_string())
         } else {
-            format!("{} dosya", paths.len())
+            format!("{} {}", paths.len(), tr("files", "dosya"))
         };
         let now = Instant::now();
         let pre_rec = TransferRecord {
@@ -781,7 +782,7 @@ impl RelayWindow {
         }
 
         let _ = self.cmd_tx.send(BackendCmd::SendFiles { endpoint, paths });
-        self.show_toast(&format!("{dev_name} cihazına bağlanılıyor…"));
+        self.show_toast(&format!("{} {dev_name}…", tr("Connecting to", "Bağlanılıyor:")));
     }
 
     fn show_toast(&self, msg: &str) {
@@ -816,7 +817,7 @@ impl RelayWindow {
             }
             UiEvent::BleNearbyAlert => {
                 if self.config.borrow().visibility == 1 {
-                    self.show_toast("Yakında paylaşım yapmak isteyen bir cihaz var");
+                    self.show_toast(tr("A nearby device wants to share", "Yakında paylaşım yapmak isteyen bir cihaz var"));
                 }
             }
             UiEvent::EndpointUpdated(ep) => {
@@ -1115,7 +1116,7 @@ impl RelayWindow {
                                 );
                             } else {
                                 st.window.clipboard().set_text(&val);
-                                st.show_toast("Metin panoya kopyalandı");
+                                st.show_toast(crate::i18n::tr("Text copied to clipboard", "Metin panoya kopyalandı"));
                             }
                             return;
                         } else if matches!(tr.kind, TransferKind::Inbound) {
@@ -1181,7 +1182,7 @@ impl RelayWindow {
             .as_ref()
             .and_then(|m| m.source.as_ref())
             .map(|s| s.name.clone())
-            .unwrap_or_else(|| "Cihaz".to_string());
+            .unwrap_or_else(|| tr("Device", "Cihaz").to_string());
 
         let item_label = meta
             .as_ref()
@@ -1246,7 +1247,7 @@ impl RelayWindow {
             if total > 0 {
                 rec.total_bytes = total;
             }
-            if !peer_name.is_empty() && peer_name != "Cihaz" {
+            if !peer_name.is_empty() && peer_name != tr("Device", "Cihaz") {
                 rec.peer_name = peer_name;
             }
             if item_label != "Dosya aktarımı" {
@@ -1332,7 +1333,7 @@ impl RelayWindow {
 
     fn show_history_dialog(self: &Rc<Self>) {
         let dialog = adw::Dialog::builder()
-            .title("Dosya Geçmişi")
+            .title(tr("Transfer History", "Dosya Geçmişi"))
             .content_width(440)
             .content_height(460)
             .build();
@@ -1358,8 +1359,8 @@ impl RelayWindow {
         if order.is_empty() {
             let empty = adw::StatusPage::builder()
                 .icon_name("document-open-recent-symbolic")
-                .title("Henüz Aktarım Yok")
-                .description("Gönderdiğiniz veya aldığınız dosyalar burada görünecek")
+                .title(tr("No Transfers Yet", "Henüz Aktarım Yok"))
+                .description(tr("Files you send or receive will appear here", "Gönderdiğiniz veya aldığınız dosyalar burada görünecek"))
                 .build();
             toolbar.set_content(Some(&empty));
         } else {
@@ -1387,7 +1388,7 @@ impl RelayWindow {
                 if is_transfer_active(&rec.state) {
                     let cancel_btn = gtk::Button::from_icon_name("process-stop-symbolic");
                     cancel_btn.add_css_class("flat");
-                    cancel_btn.set_tooltip_text(Some("İptal Et"));
+                    cancel_btn.set_tooltip_text(Some(tr("Cancel", "İptal Et")));
                     let tx = self.cmd_tx.clone();
                     let id_c = rec.id.clone();
                     let dlg_c = dialog.clone();
@@ -1399,7 +1400,7 @@ impl RelayWindow {
                 } else if matches!(rec.state, TransferState::Finished) {
                     if let Some((is_url, val)) = rec.text_or_url.clone() {
                         let btn = gtk::Button::with_label(if is_url {
-                            "Bağlantıyı Aç"
+                            tr("Open Link", "Bağlantıyı Aç")
                         } else {
                             "Kopyala"
                         });
@@ -1418,7 +1419,7 @@ impl RelayWindow {
                         });
                         top.append(&btn);
                     } else if matches!(rec.kind, TransferKind::Inbound) {
-                        let btn = gtk::Button::with_label("Klasörü Aç");
+                        let btn = gtk::Button::with_label(tr("Open Folder", "Klasörü Aç"));
                         btn.add_css_class("flat");
                         let folder = rec
                             .destination
@@ -1486,10 +1487,10 @@ impl RelayWindow {
             .map(|m| format_bytes(m.total_bytes))
             .unwrap_or_default();
         let kind_desc = match meta.map(|m| &m.payload_kind) {
-            Some(TransferPayloadKind::Text) => "metin göndermek istiyor",
-            Some(TransferPayloadKind::Url) => "bağlantı göndermek istiyor",
-            Some(TransferPayloadKind::WiFi) => "Wi-Fi bilgisi göndermek istiyor",
-            _ => "dosya göndermek istiyor",
+            Some(TransferPayloadKind::Text) => tr("wants to send text", "metin göndermek istiyor"),
+            Some(TransferPayloadKind::Url) => tr("wants to send a link", "bağlantı göndermek istiyor"),
+            Some(TransferPayloadKind::WiFi) => tr("wants to send Wi-Fi credentials", "Wi-Fi bilgisi göndermek istiyor"),
+            _ => tr("wants to send files", "dosya göndermek istiyor"),
         };
         let pin = meta.and_then(|m| m.pin_code.as_deref()).unwrap_or("----");
 
@@ -1500,7 +1501,7 @@ impl RelayWindow {
         };
 
         let dialog = adw::AlertDialog::builder()
-            .heading("Gelen Paylaşım")
+            .heading(tr("Incoming Share", "Gelen Paylaşım"))
             .body(&body)
             .build();
 
@@ -1509,8 +1510,8 @@ impl RelayWindow {
         pin_label.set_halign(gtk::Align::Center);
         dialog.set_extra_child(Some(&pin_label));
 
-        dialog.add_response("decline", "Reddet");
-        dialog.add_response("accept", "Kabul Et");
+        dialog.add_response("decline", tr("Decline", "Reddet"));
+        dialog.add_response("accept", tr("Accept", "Kabul Et"));
         dialog.set_response_appearance("decline", adw::ResponseAppearance::Destructive);
         dialog.set_response_appearance("accept", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("accept"));
@@ -1522,7 +1523,7 @@ impl RelayWindow {
         let app_for_withdraw = self.window.application();
         let notif_id = format!("relay-consent-{id}");
         if let Some(ref app) = app_for_withdraw {
-            let notif = gio::Notification::new("Relay — Gelen Paylaşım");
+            let notif = gio::Notification::new(tr("Relay — Incoming Share", "Relay — Gelen Paylaşım"));
             notif.set_body(Some(&format!("{sender_name} ({size_str}) · PIN: {pin}")));
             app.send_notification(Some(&notif_id), &notif);
         }
@@ -1569,7 +1570,7 @@ fn apply_transfer_to_tile(tile: &DeviceTileUi, rec: &TransferRecord) {
                 tile.is_active.set(false);
                 tile.is_pulsing.set(true);
                 tile.is_done.set(false);
-                tile.status_label.set_text("Bağlanılıyor…");
+                tile.status_label.set_text(tr("Connecting…", "Bağlanılıyor…"));
                 tile.status_label.add_css_class("active");
             } else {
                 let frac = if rec.total_bytes > 0 {
@@ -1584,8 +1585,8 @@ fn apply_transfer_to_tile(tile: &DeviceTileUi, rec: &TransferRecord) {
 
                 let pct = (frac * 100.0).round() as u32;
                 let verb = match rec.kind {
-                    TransferKind::Inbound => "Alınıyor",
-                    TransferKind::Outbound => "Gönderiliyor",
+                    TransferKind::Inbound => tr("Receiving", "Alınıyor"),
+                    TransferKind::Outbound => tr("Sending", "Gönderiliyor"),
                 };
                 let txt = if rec.speed_bps > 1.0 {
                     format!("{verb} · {}/sn", format_bytes(rec.speed_bps as u64))
@@ -1606,9 +1607,9 @@ fn apply_transfer_to_tile(tile: &DeviceTileUi, rec: &TransferRecord) {
             let avg = (rec.total_bytes as f64 / elapsed) as u64;
             if avg > 0 {
                 tile.status_label
-                    .set_text(&format!("Tamamlandı · {}/sn", format_bytes(avg)));
+                    .set_text(&format!("{} · {}/s", tr("Completed", tr("Completed", "Tamamlandı")), format_bytes(avg)));
             } else {
-                tile.status_label.set_text("Tamamlandı");
+                tile.status_label.set_text(tr("Completed", "Tamamlandı"));
             }
             tile.status_label.add_css_class("done");
         }
@@ -1622,19 +1623,19 @@ fn apply_transfer_to_tile(tile: &DeviceTileUi, rec: &TransferRecord) {
             tile.is_active.set(false);
             tile.is_pulsing.set(false);
             tile.is_done.set(false);
-            tile.status_label.set_text("İptal edildi");
+            tile.status_label.set_text(tr("Cancelled", "İptal edildi"));
         }
         TransferState::Disconnected => {
             tile.is_active.set(false);
             tile.is_pulsing.set(false);
             tile.is_done.set(false);
-            tile.status_label.set_text("Bağlantı kesildi");
+            tile.status_label.set_text(tr("Disconnected", "Bağlantı kesildi"));
         }
         _ => {
             tile.is_active.set(false);
             tile.is_pulsing.set(true);
             tile.is_done.set(false);
-            tile.status_label.set_text("Bağlanıyor…");
+            tile.status_label.set_text(tr("Connecting…", "Bağlanıyor…"));
             tile.status_label.add_css_class("active");
         }
     }
@@ -1653,8 +1654,8 @@ fn is_transfer_active(state: &TransferState) -> bool {
 
 fn format_transfer_detail(rec: &TransferRecord) -> String {
     let dir = match rec.kind {
-        TransferKind::Inbound => "Alınıyor",
-        TransferKind::Outbound => "Gönderiliyor",
+        TransferKind::Inbound => tr("Receiving", "Alınıyor"),
+        TransferKind::Outbound => tr("Sending", "Gönderiliyor"),
     };
     match rec.state {
         TransferState::SendingFiles | TransferState::ReceivingFiles => {
@@ -1692,8 +1693,8 @@ fn format_transfer_detail(rec: &TransferRecord) -> String {
             )
         }
         TransferState::Rejected => "Reddedildi".to_string(),
-        TransferState::Cancelled => "İptal edildi".to_string(),
-        TransferState::Disconnected => "Bağlantı kesildi".to_string(),
+        TransferState::Cancelled => tr("Cancelled", "İptal edildi").to_string(),
+        TransferState::Disconnected => tr("Disconnected", "Bağlantı kesildi").to_string(),
         _ => format!("{dir} · Bağlanıyor…"),
     }
 }

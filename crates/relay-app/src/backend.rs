@@ -7,6 +7,7 @@ use tokio::sync::mpsc;
 use tracing::{error, info, warn};
 
 use crate::config::RelayConfig;
+use crate::i18n::tr;
 
 #[derive(Debug, Clone)]
 pub enum BackendCmd {
@@ -50,7 +51,11 @@ pub fn spawn_backend(
                 Ok(rt) => rt,
                 Err(e) => {
                     let _ = ui_tx.send_blocking(UiEvent::Error(format!(
-                        "Tokio çalışma zamanı başlatılamadı: {e}"
+                        "{}: {e}",
+                        tr(
+                            "Failed to start Tokio runtime",
+                            "Tokio çalışma zamanı başlatılamadı"
+                        )
                     )));
                     return;
                 }
@@ -85,7 +90,11 @@ pub fn spawn_backend(
                             Err(e2) => {
                                 error!("Quick Share service failed to start: {e2}");
                                 let _ = ui_tx.send_blocking(UiEvent::Error(format!(
-                                    "Quick Share servisi başlatılamadı: {e2}"
+                                    "{}: {e2}",
+                                    tr(
+                                        "Failed to start Quick Share service",
+                                        "Quick Share servisi başlatılamadı"
+                                    )
                                 )));
                                 return;
                             }
@@ -94,7 +103,11 @@ pub fn spawn_backend(
                     Err(e) => {
                         error!("Quick Share service failed to start: {e}");
                         let _ = ui_tx.send_blocking(UiEvent::Error(format!(
-                            "Quick Share servisi başlatılamadı: {e}"
+                            "{}: {e}",
+                            tr(
+                                "Failed to start Quick Share service",
+                                "Quick Share servisi başlatılamadı"
+                            )
                         )));
                         return;
                     }
@@ -148,7 +161,13 @@ pub fn spawn_backend(
                                     if !discovering.load(Ordering::Relaxed) {
                                         if let Err(e) = rqs.discovery(ep_tx.clone()) {
                                             warn!("Discovery start failed: {e}");
-                                            let _ = ui_tx.send(UiEvent::Error(format!("Tarama başlatılamadı: {e}"))).await;
+                                            let _ = ui_tx.send(UiEvent::Error(format!(
+                                                "{}: {e}",
+                                                tr(
+                                                    "Failed to start discovery",
+                                                    "Tarama başlatılamadı"
+                                                )
+                                            ))).await;
                                         } else {
                                             discovering.store(true, Ordering::Relaxed);
                                         }
@@ -170,14 +189,20 @@ pub fn spawn_backend(
                                     };
                                     let info = SendInfo {
                                         id: endpoint.id.clone(),
-                                        name: endpoint.name.clone().unwrap_or_else(|| "Cihaz".to_string()),
+                                        name: endpoint.name.clone().unwrap_or_else(|| tr("Device", "Cihaz").to_string()),
                                         addr,
                                         ob: OutboundPayload::Files(paths),
                                         ble: is_ble,
                                     };
                                     if let Err(e) = send_tx.send(info).await {
                                         error!("Failed to queue SendInfo: {e}");
-                                        let _ = ui_tx.send(UiEvent::Error(format!("Gönderim kuyruğuna eklenemedi: {e}"))).await;
+                                        let _ = ui_tx.send(UiEvent::Error(format!(
+                                            "{}: {e}",
+                                            tr(
+                                                "Failed to queue transfer",
+                                                "Gönderim kuyruğuna eklenemedi"
+                                            )
+                                        ))).await;
                                     }
                                 }
                                 BackendCmd::AcceptTransfer(id) => {
@@ -206,6 +231,7 @@ pub fn spawn_backend(
                                         || new_cfg.use_static_port != cfg.use_static_port
                                         || new_cfg.static_port != cfg.static_port;
 
+                                    crate::i18n::set_language(&new_cfg.language);
                                     rqs_lib::set_prefer_lan_bwu(!new_cfg.prefer_direct_wifi);
                                     rqs.set_download_path(Some(new_cfg.download_dir.clone()));
                                     rqs.set_device_name(new_cfg.device_name.clone());
@@ -240,7 +266,11 @@ pub fn spawn_backend(
                                             }
                                             Err(e) => {
                                                 let _ = ui_tx.send(UiEvent::Error(format!(
-                                                    "Servis yeniden başlatılamadı: {e}"
+                                                    "{}: {e}",
+                                                    tr(
+                                                        "Failed to restart service",
+                                                        "Servis yeniden başlatılamadı"
+                                                    )
                                                 ))).await;
                                             }
                                         }

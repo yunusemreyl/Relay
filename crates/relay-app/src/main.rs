@@ -1,5 +1,6 @@
 mod backend;
 mod config;
+mod i18n;
 mod ui;
 
 use std::cell::RefCell;
@@ -28,6 +29,7 @@ fn main() {
         .build();
 
     let cfg = RelayConfig::load();
+    i18n::set_language(&cfg.language);
     let (ui_tx, ui_rx) = async_channel::unbounded();
     let cmd_tx = spawn_backend(cfg.clone(), ui_tx);
 
