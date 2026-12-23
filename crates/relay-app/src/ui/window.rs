@@ -392,23 +392,33 @@ impl RelayWindow {
         relay_card.append(&main_stack);
         outer_box.append(&relay_card);
 
-        // --- 3. Bottom Centered Segmented Pill (Receive Files | Send Files) ---
+        // --- 3. Bottom Centered Segmented Pill (Receive | Send) ---
         let mode_pill = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         mode_pill.add_css_class("mode-pill");
         mode_pill.set_halign(gtk::Align::Center);
 
         let recv_tab_btn = gtk::ToggleButton::new();
-        let recv_tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        recv_tab_box.append(&gtk::Image::from_icon_name("folder-download-symbolic"));
-        recv_tab_box.append(&gtk::Label::new(Some(tr("Receive Files", "Dosya Al"))));
+        let recv_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
+        recv_tab_box.set_halign(gtk::Align::Center);
+        let recv_tab_icon = gtk::Image::from_icon_name("folder-download-symbolic");
+        recv_tab_icon.set_pixel_size(18);
+        let recv_tab_lbl = gtk::Label::new(Some(tr("Receive Files", "Dosya Al")));
+        recv_tab_lbl.add_css_class("caption");
+        recv_tab_box.append(&recv_tab_icon);
+        recv_tab_box.append(&recv_tab_lbl);
         recv_tab_btn.set_child(Some(&recv_tab_box));
 
         let send_tab_btn = gtk::ToggleButton::new();
         send_tab_btn.set_group(Some(&recv_tab_btn));
         send_tab_btn.set_active(true);
-        let send_tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        send_tab_box.append(&gtk::Image::from_icon_name("document-send-symbolic"));
-        send_tab_box.append(&gtk::Label::new(Some(tr("Send Files", "Dosya Gönder"))));
+        let send_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
+        send_tab_box.set_halign(gtk::Align::Center);
+        let send_tab_icon = gtk::Image::from_icon_name("document-send-symbolic");
+        send_tab_icon.set_pixel_size(18);
+        let send_tab_lbl = gtk::Label::new(Some(tr("Send Files", "Dosya Gönder")));
+        send_tab_lbl.add_css_class("caption");
+        send_tab_box.append(&send_tab_icon);
+        send_tab_box.append(&send_tab_lbl);
         send_tab_btn.set_child(Some(&send_tab_box));
 
         mode_pill.append(&recv_tab_btn);
@@ -417,9 +427,12 @@ impl RelayWindow {
 
         {
             let stack = main_stack.clone();
+            let sp = recv_spinner.clone();
             recv_tab_btn.connect_toggled(move |btn| {
                 if btn.is_active() {
                     stack.set_visible_child_name("receive");
+                    sp.set_spinning(false);
+                    sp.set_spinning(true);
                 }
             });
         }
