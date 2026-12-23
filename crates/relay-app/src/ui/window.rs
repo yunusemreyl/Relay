@@ -193,14 +193,35 @@ impl RelayWindow {
         pop_box.set_margin_start(6);
         pop_box.set_margin_end(6);
 
-        let pop_rename = gtk::Button::with_label(tr("Rename Device", "Cihaz Adını Değiştir"));
-        pop_rename.add_css_class("flat");
-        let pop_prefs = gtk::Button::with_label(tr("Preferences", "Ayarlar"));
-        pop_prefs.add_css_class("flat");
-        let pop_rescan = gtk::Button::with_label(tr("Rescan Devices", "Taramayı Yenile"));
-        pop_rescan.add_css_class("flat");
-        let pop_about = gtk::Button::with_label(tr("About Relay", "Relay Hakkında"));
-        pop_about.add_css_class("flat");
+        let menu_item_btn = |icon_name: &str, text: &str| -> gtk::Button {
+            let btn = gtk::Button::new();
+            btn.add_css_class("flat");
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+            row.set_halign(gtk::Align::Start);
+            row.append(&gtk::Image::from_icon_name(icon_name));
+            let lbl = gtk::Label::new(Some(text));
+            lbl.set_xalign(0.0);
+            row.append(&lbl);
+            btn.set_child(Some(&row));
+            btn
+        };
+
+        let pop_rename = menu_item_btn(
+            "document-edit-symbolic",
+            tr("Rename Device", "Cihaz Adını Değiştir"),
+        );
+        let pop_prefs = menu_item_btn(
+            "preferences-system-symbolic",
+            tr("Preferences", "Ayarlar"),
+        );
+        let pop_rescan = menu_item_btn(
+            "view-refresh-symbolic",
+            tr("Rescan Devices", "Taramayı Yenile"),
+        );
+        let pop_about = menu_item_btn(
+            "help-about-symbolic",
+            tr("About Relay", "Relay Hakkında"),
+        );
 
         pop_box.append(&pop_rename);
         pop_box.append(&pop_prefs);
