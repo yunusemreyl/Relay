@@ -38,20 +38,62 @@ relay/
     └── install.sh         # System/local installation script
 ```
 
-## Build & Installation
+## Installation
 
-### Prerequisites (Linux)
-- Rust toolchain (Edition 2024)
-- `gtk4`, `libadwaita-1`, `bluez`, `NetworkManager` (`nmcli`), `protobuf-compiler`
+### Prebuilt Packages (GitHub Releases)
 
-### Commands
+Download the latest release from [GitHub Releases](https://github.com/yunusemreyl/Relay/releases/latest):
+
+- **Ubuntu / Debian (`.deb`):**
+  ```bash
+  sudo apt install ./relay_*.deb
+  ```
+- **Fedora / RHEL (`.rpm`):**
+  ```bash
+  sudo dnf install ./relay-*.rpm
+  ```
+- **Portable Tarball (Any Linux):**
+  ```bash
+  tar -xzf relay-linux-x86_64.tar.gz
+  cd relay-linux-x86_64 && SKIP_BUILD=1 ./install.sh
+  ```
+
+### Build from Source
+
+#### System Dependencies
+
+- **Ubuntu / Debian:**
+  ```bash
+  sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev libdbus-1-dev protobuf-compiler bluez network-manager
+  ```
+- **Fedora:**
+  ```bash
+  sudo dnf install gcc pkg-config gtk4-devel libadwaita-devel dbus-devel protobuf-compiler bluez NetworkManager
+  ```
+- **Arch Linux / CachyOS:**
+  ```bash
+  sudo pacman -S --needed base-devel pkgconf gtk4 libadwaita dbus protobuf bluez networkmanager
+  ```
+- **NixOS:**
+  ```bash
+  nix-shell -p rustc cargo pkg-config gtk4 libadwaita dbus protobuf bluez networkmanager
+  ```
+
+#### Build & Install
 
 ```bash
-make test      # Run unit tests
-make build     # Debug build
-make release   # Optimized release build
-make run       # Run Relay from source
-make install   # Build release and install binary, icons, .desktop & Nautilus extension
+git clone https://github.com/yunusemreyl/Relay.git
+cd Relay
+./install.sh
+```
+
+Other `Makefile` targets:
+```bash
+make test       # Run unit tests
+make build      # Debug build
+make release    # Optimized release build
+make run        # Run Relay from source
+make uninstall  # Remove installed binary, icons, .desktop & Nautilus extension
 ```
 
 ## Configuration
