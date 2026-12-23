@@ -162,7 +162,7 @@ pub async fn join_wifi(ssid: &str, password: &str, freq: i32) -> Result<JoinGuar
 
     // Brief settle for phone's SoftAP beacon to go on-air, then fast probe ladder.
     tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    const WAITS: [&str; 3] = ["3", "4", "8"];
+    const WAITS: [&str; 3] = ["6", "8", "10"];
     let mut last_err = None;
     for (idx, wait) in WAITS.iter().enumerate() {
         match nmcli(&["--wait", wait, "connection", "up", JOIN_CON_NAME]).await {
