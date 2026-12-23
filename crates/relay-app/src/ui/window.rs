@@ -353,7 +353,6 @@ impl RelayWindow {
         empty_box.append(&empty_sub);
 
         send_page.append(&empty_box);
-        main_stack.add_named(&send_page, Some("send"));
 
         // --- Receive Page ---
         let receive_page = gtk::Box::new(gtk::Orientation::Vertical, 12);
@@ -428,6 +427,7 @@ impl RelayWindow {
         receive_page.append(&recv_active_box);
 
         main_stack.add_named(&receive_page, Some("receive"));
+        main_stack.add_named(&send_page, Some("send"));
         main_stack.set_visible_child_name("send");
 
         relay_card.append(&main_stack);
