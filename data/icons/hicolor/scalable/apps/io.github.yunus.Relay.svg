@@ -1,121 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- GNOME HIG 2.5D base plate gradients -->
-    <linearGradient id="plateRim" x1="12" y1="64" x2="116" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0a1c3d"/>
-      <stop offset="15%" stop-color="#174185"/>
-      <stop offset="50%" stop-color="#1f53a6"/>
-      <stop offset="85%" stop-color="#174185"/>
-      <stop offset="100%" stop-color="#0a1c3d"/>
+    <!-- GNOME HIG 2.5D squircle base -->
+    <linearGradient id="rimGrad" x1="12" y1="64" x2="116" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f2d4a"/>
+      <stop offset="20%" stop-color="#194e7a"/>
+      <stop offset="50%" stop-color="#22669e"/>
+      <stop offset="80%" stop-color="#194e7a"/>
+      <stop offset="100%" stop-color="#0f2d4a"/>
     </linearGradient>
-    <linearGradient id="plateFace" x1="64" y1="14" x2="64" y2="110" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2b74d8"/>
-      <stop offset="52%" stop-color="#184ca3"/>
-      <stop offset="100%" stop-color="#10326e"/>
+    <linearGradient id="faceGrad" x1="16" y1="14" x2="112" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="50%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
     </linearGradient>
-    <radialGradient id="centerGlow" cx="64.5" cy="61" r="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
-      <stop offset="60%" stop-color="#0ea5e9" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.0"/>
+    <radialGradient id="topGlow" cx="44" cy="36" r="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.38"/>
+      <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.0"/>
     </radialGradient>
-    <linearGradient id="deviceBody" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#d8e6f8"/>
+    <linearGradient id="relayArrowTop" x1="30" y1="46" x2="98" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#ffffff"/>
     </linearGradient>
-    <linearGradient id="screenGlass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0d254c"/>
-      <stop offset="100%" stop-color="#174080"/>
-    </linearGradient>
-    <linearGradient id="arrowGrad" x1="39" y1="61" x2="90" y2="61" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="50%" stop-color="#e0f2fe"/>
+    <linearGradient id="relayArrowBot" x1="98" y1="78" x2="30" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bae6fd"/>
       <stop offset="100%" stop-color="#ffffff"/>
     </linearGradient>
   </defs>
 
-  <!-- Soft ambient drop shadow -->
-  <rect x="12" y="19" width="104" height="96" rx="22" fill="#061229" opacity="0.28"/>
+  <!-- Ambient drop shadow -->
+  <rect x="12" y="19" width="104" height="96" rx="24" fill="#071326" opacity="0.28"/>
 
-  <!-- 2.5D bottom extruded lip -->
-  <rect x="12" y="18" width="104" height="96" rx="22" fill="url(#plateRim)"/>
+  <!-- 2.5D extruded rim -->
+  <rect x="12" y="18" width="104" height="96" rx="24" fill="url(#rimGrad)"/>
 
   <!-- Main top face -->
-  <rect x="12" y="14" width="104" height="96" rx="22" fill="url(#plateFace)"/>
-  <rect x="12" y="14" width="104" height="96" rx="22" fill="url(#centerGlow)"/>
+  <rect x="12" y="14" width="104" height="96" rx="24" fill="url(#faceGrad)"/>
+  <rect x="12" y="14" width="104" height="96" rx="24" fill="url(#topGlow)"/>
+  <rect x="12.5" y="14.5" width="103" height="95" rx="23.5" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1"/>
 
-  <!-- Crisp 1px top-edge inner highlight sheen -->
-  <rect x="12.5" y="14.5" width="103" height="95" rx="21.5" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
-
-  <!-- Concentric wireless signal arcs centered at (64.5, 61) -->
-  <g fill="none" stroke-linecap="round">
-    <!-- Outermost subtle arcs (r=36.5) -->
-    <path d="M 37.4 36.6 A 36.5 36.5 0 0 1 91.6 36.6" stroke="#7dd3fc" stroke-width="3.0" stroke-opacity="0.48"/>
-    <path d="M 91.6 85.4 A 36.5 36.5 0 0 1 37.4 85.4" stroke="#7dd3fc" stroke-width="3.0" stroke-opacity="0.48"/>
-
-    <!-- Outer arcs (r=28) -->
-    <path d="M 42.4 43.8 A 28 28 0 0 1 86.6 43.8" stroke="#62a0ea" stroke-width="3.4" stroke-opacity="0.90"/>
-    <path d="M 86.6 78.2 A 28 28 0 0 1 42.4 78.2" stroke="#62a0ea" stroke-width="3.4" stroke-opacity="0.90"/>
-
-    <!-- Middle arcs (r=19) -->
-    <path d="M 49.5 49.3 A 19 19 0 0 1 79.5 49.3" stroke="#38bdf8" stroke-width="3.4"/>
-    <path d="M 79.5 72.7 A 19 19 0 0 1 49.5 72.7" stroke="#38bdf8" stroke-width="3.4"/>
-
-    <!-- Inner ring arcs (r=10) -->
-    <path d="M 57.56 53.8 A 10 10 0 0 1 71.44 53.8" stroke="#bae6fd" stroke-width="3.2"/>
-    <path d="M 71.44 68.2 A 10 10 0 0 1 57.56 68.2" stroke="#bae6fd" stroke-width="3.2"/>
+  <!-- Subtle background wireless pulse rings -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round">
+    <circle cx="64" cy="62" r="36" stroke-width="2.2" stroke-opacity="0.14"/>
+    <circle cx="64" cy="62" r="24" stroke-width="2.2" stroke-opacity="0.18"/>
   </g>
 
-  <!-- Left device: Adwaita-style Laptop -->
-  <g>
-    <!-- Soft shadow onto plate -->
-    <rect x="21" y="47" width="28" height="21" rx="3.5" fill="#071936" opacity="0.32"/>
-    <rect x="18" y="70" width="34" height="5.5" rx="2.75" fill="#071936" opacity="0.35"/>
-
-    <!-- Display lid -->
-    <rect x="21" y="45" width="28" height="21" rx="3.5" fill="url(#deviceBody)"/>
-    <rect x="23.8" y="47.8" width="22.4" height="15.4" rx="1.6" fill="url(#screenGlass)"/>
-
-    <!-- Base deck with subtle 2px bottom bevel -->
-    <rect x="18" y="68.8" width="34" height="5.2" rx="2.6" fill="#99c1f1"/>
-    <rect x="18" y="67.5" width="34" height="5.0" rx="2.5" fill="url(#deviceBody)"/>
-    <!-- Centered thumb notch -->
-    <rect x="31.5" y="68.2" width="7" height="1.6" rx="0.8" fill="#62a0ea" opacity="0.7"/>
+  <!-- Shadow under foreground relay emblem -->
+  <g fill="none" stroke="#0b2147" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="translate(0, 3)">
+    <path d="M 32 48 L 86 48"/>
+    <path d="M 72 34 L 88 48 L 72 62"/>
+    <path d="M 96 76 L 42 76"/>
+    <path d="M 56 62 L 40 76 L 56 90"/>
   </g>
 
-  <!-- Right device: Adwaita-style Smartphone -->
-  <g>
-    <!-- Soft shadow onto plate -->
-    <rect x="80" y="41" width="25" height="44" rx="5.5" fill="#071936" opacity="0.34"/>
-    <!-- 2px bottom bevel -->
-    <rect x="80" y="40.5" width="25" height="43.5" rx="5.5" fill="#99c1f1"/>
-    <!-- Phone body -->
-    <rect x="80" y="39" width="25" height="43.5" rx="5.5" fill="url(#deviceBody)"/>
-    <!-- Dark-blue glass screen -->
-    <rect x="83" y="42.5" width="19" height="36.5" rx="2.8" fill="url(#screenGlass)"/>
-    <!-- Earpiece speaker pill -->
-    <rect x="89.5" y="44.8" width="6" height="1.6" rx="0.8" fill="#62a0ea"/>
-    <!-- Bottom home indicator -->
-    <rect x="89" y="76.0" width="7" height="1.5" rx="0.75" fill="#62a0ea" opacity="0.75"/>
+  <!-- Crisp foreground bidirectional Relay arrows -->
+  <g fill="none" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 32 48 L 86 48" stroke="url(#relayArrowTop)"/>
+    <path d="M 72 34 L 88 48 L 72 62" stroke="#ffffff"/>
+
+    <path d="M 96 76 L 42 76" stroke="url(#relayArrowBot)"/>
+    <path d="M 56 62 L 40 76 L 56 90" stroke="#ffffff"/>
   </g>
 
-  <!-- Center bidirectional transfer arrows -->
-  <!-- Deep-blue knockout halo so arrows cut cleanly over bezels and rings -->
-  <g fill="none" stroke="#12387a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 59 61 L 39 61"/>
-    <path d="M 45 55.5 L 39 61 L 45 66.5"/>
-    <path d="M 70 61 L 90 61"/>
-    <path d="M 84 55.5 L 90 61 L 84 66.5"/>
-  </g>
-
-  <!-- Foreground crisp white-cyan arrows -->
-  <g fill="none" stroke="url(#arrowGrad)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 59 61 L 39 61"/>
-    <path d="M 45 55.5 L 39 61 L 45 66.5"/>
-    <path d="M 70 61 L 90 61"/>
-    <path d="M 84 55.5 L 90 61 L 84 66.5"/>
-  </g>
-
-  <!-- Central glowing connection hub -->
-  <circle cx="64.5" cy="61" r="4.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.8"/>
+  <!-- Glowing accent nodes -->
+  <circle cx="32" cy="48" r="4.5" fill="#67e8f9"/>
+  <circle cx="96" cy="76" r="4.5" fill="#67e8f9"/>
 </svg>
