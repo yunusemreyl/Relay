@@ -2,6 +2,8 @@
 
 Linux masaüstü (GNOME / GTK4 / libadwaita) için saf Rust ile geliştirilmiş yüksek hızlı **Quick Share / Nearby Share** istemcisi. BLE (L2CAP CoC / GATT / RFCOMM), mDNS ve 5 GHz Wi-Fi Direct / Hotspot yükseltmesi (Bandwidth Upgrade) ile Android ve diğer uyumlu cihazlarla hızlı dosya paylaşımı sağlar.
 
+![Relay UI](data/screenshot.png)
+
 ## Özellikler
 
 - **Çift Yönlü Aktarım:** PC → Telefon ve Telefon → PC dosya gönderimi ve alımı
