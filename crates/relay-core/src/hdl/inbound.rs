@@ -1453,6 +1453,26 @@ impl<S: AsyncRead + AsyncWrite + Unpin> InboundRequest<S> {
                 info!("File name: {} (as {})", file.name(), resolved_name);
 
                 let mut dest = get_download_dir();
+                if let Some(sender_name) = self
+                    .state
+                    .remote_device_info
+                    .as_ref()
+                    .map(|r| r.name.trim())
+                    .filter(|n| !n.is_empty())
+                {
+                    let safe_dir: String = sender_name
+                        .chars()
+                        .map(|c| match c {
+                            '/' | '\\' | '\0' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+                            _ => c,
+                        })
+                        .collect();
+                    let safe_dir = safe_dir.trim_matches('.');
+                    if !safe_dir.is_empty() {
+                        dest.push(safe_dir);
+                        let _ = std::fs::create_dir_all(&dest);
+                    }
+                }
                 dest.push(&resolved_name);
 
                 info!("Destination: {:?}", dest);
