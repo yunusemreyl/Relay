@@ -247,8 +247,8 @@ impl RelayWindow {
         relay_card.set_vexpand(true);
 
         let main_stack = gtk::Stack::new();
-        main_stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-        main_stack.set_transition_duration(180);
+        main_stack.set_transition_type(gtk::StackTransitionType::SlideLeftRight);
+        main_stack.set_transition_duration(240);
         main_stack.set_vexpand(true);
 
         // --- Send Page ---
@@ -1548,6 +1548,7 @@ impl RelayWindow {
             self.recv_progress_bar.set_fraction(frac);
             match updated_rec.state {
                 TransferState::ReceivingFiles => {
+                    self.recv_active_box.remove_css_class("recv-fly-to-history");
                     self.recv_active_icon.set_icon_name(Some("folder-download-symbolic"));
                     self.recv_active_icon.remove_css_class("success");
                     self.recv_active_icon.add_css_class("accent");
@@ -1573,9 +1574,14 @@ impl RelayWindow {
                     self.recv_progress_bar.set_text(Some("100%"));
                     self.recv_speed_lbl.set_text(tr("Completed", "Tamamlandı"));
                     let st = self.clone();
-                    glib::timeout_add_local_once(std::time::Duration::from_millis(2500), move || {
-                        st.recv_active_box.set_visible(false);
-                        st.recv_idle_box.set_visible(true);
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
+                        st.recv_active_box.add_css_class("recv-fly-to-history");
+                        let st2 = st.clone();
+                        glib::timeout_add_local_once(std::time::Duration::from_millis(420), move || {
+                            st2.recv_active_box.set_visible(false);
+                            st2.recv_active_box.remove_css_class("recv-fly-to-history");
+                            st2.recv_idle_box.set_visible(true);
+                        });
                     });
                 }
                 TransferState::Cancelled => {
