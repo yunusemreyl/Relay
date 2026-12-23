@@ -394,7 +394,7 @@ impl RelayWindow {
         mode_pill.set_halign(gtk::Align::Center);
 
         let recv_tab_btn = gtk::ToggleButton::new();
-        recv_tab_btn.add_css_class("flat");
+        recv_tab_btn.add_css_class("mode-pill-btn");
         let recv_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
         recv_tab_box.set_halign(gtk::Align::Center);
         let recv_tab_icon = gtk::Image::from_icon_name("folder-download-symbolic");
@@ -406,7 +406,7 @@ impl RelayWindow {
         recv_tab_btn.set_child(Some(&recv_tab_box));
 
         let send_tab_btn = gtk::ToggleButton::new();
-        send_tab_btn.add_css_class("flat");
+        send_tab_btn.add_css_class("mode-pill-btn");
         send_tab_btn.set_group(Some(&recv_tab_btn));
         send_tab_btn.set_active(true);
         let send_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
