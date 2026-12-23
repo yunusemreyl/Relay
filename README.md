@@ -101,6 +101,10 @@ make uninstall  # Remove installed binary, icons, .desktop & Nautilus extension
 User preferences are stored in `~/.config/relay/config.json`.  
 If both devices are on the same local Wi-Fi network without client isolation, you can disable **Prefer Wi-Fi Direct / Hotspot** (`prefer_direct_wifi`) in Preferences to skip hotspot switching and transfer directly over LAN.
 
+## Documentation
+
+For a detailed overview of the architecture, protocol flow, and how Relay integrates upstream components (`rquickshare`, Google Nearby Connections, BlueZ, `mdns-sd`, GTK4), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Attributions & Credits
 
 Relay builds upon the work of the following open-source projects and libraries:
