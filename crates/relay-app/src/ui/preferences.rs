@@ -60,6 +60,12 @@ pub fn show_preferences_dialog(
         tr("Auto (System)", "Otomatik (Sistem)"),
         "English",
         "Türkçe",
+        "Deutsch",
+        "Français",
+        "Español",
+        "Italiano",
+        "Português",
+        "Русский",
     ]);
     let lang_row = adw::ComboRow::builder()
         .title(tr("Language / Dil", "Dil / Language"))
@@ -72,6 +78,12 @@ pub fn show_preferences_dialog(
     let lang_idx = match current.language.as_str() {
         "en" => 1,
         "tr" => 2,
+        "de" => 3,
+        "fr" => 4,
+        "es" => 5,
+        "it" => 6,
+        "pt" => 7,
+        "ru" => 8,
         _ => 0,
     };
     lang_row.set_selected(lang_idx);
@@ -206,6 +218,12 @@ pub fn show_preferences_dialog(
             let code = match row.selected() {
                 1 => "en",
                 2 => "tr",
+                3 => "de",
+                4 => "fr",
+                5 => "es",
+                6 => "it",
+                7 => "pt",
+                8 => "ru",
                 _ => "auto",
             };
             crate::i18n::set_language(code);

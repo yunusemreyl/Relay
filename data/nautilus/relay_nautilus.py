@@ -1,3 +1,4 @@
+import os
 import subprocess
 from typing import List
 
@@ -5,6 +6,29 @@ import gi
 
 gi.require_version("GObject", "2.0")
 from gi.repository import GObject, Nautilus  # type: ignore  # noqa: E402
+
+_LABELS = {
+    "en": "Send with Relay",
+    "tr": "Relay ile Gönder",
+    "de": "Mit Relay senden",
+    "fr": "Envoyer avec Relay",
+    "es": "Enviar con Relay",
+    "it": "Invia con Relay",
+    "pt": "Enviar com Relay",
+    "ru": "Отправить через Relay",
+}
+
+
+def _detect_label() -> str:
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        val = os.environ.get(var, "").strip().lower()
+        if not val or val in ("c", "posix"):
+            continue
+        code = val.split("_")[0].split(".")[0]
+        if code in _LABELS:
+            return _LABELS[code]
+        break
+    return _LABELS["en"]
 
 
 class RelayMenuProvider(GObject.GObject, Nautilus.MenuProvider):
@@ -29,7 +53,7 @@ class RelayMenuProvider(GObject.GObject, Nautilus.MenuProvider):
 
         item = Nautilus.MenuItem(
             name="RelayMenuProvider::SendFiles",
-            label="Relay ile Gönder",
+            label=_detect_label(),
         )
         item.connect("activate", self.on_menu_item_activate, files)
         return [item]
