@@ -72,7 +72,7 @@ pub struct RelayWindow {
     vis_dropdown: gtk::DropDown,
     vis_temp_check: gtk::CheckButton,
     updating_vis_ui: Rc<RefCell<bool>>,
-    scan_spinner: gtk::Spinner,
+    scan_spinner: gtk::DrawingArea,
     cmd_tx: UnboundedSender<BackendCmd>,
     config: Rc<RefCell<RelayConfig>>,
     pulse_phase: Rc<Cell<f64>>,
@@ -301,8 +301,10 @@ impl RelayWindow {
         select_files_btn.set_child(Some(&sf_box));
         sec_row.append(&select_files_btn);
 
-        let scan_spinner = gtk::Spinner::new();
-        scan_spinner.set_spinning(true);
+        let scan_spinner = gtk::DrawingArea::new();
+        scan_spinner.set_content_width(18);
+        scan_spinner.set_content_height(18);
+        scan_spinner.set_valign(gtk::Align::Center);
         sec_row.append(&scan_spinner);
         send_page.append(&sec_row);
 
@@ -353,11 +355,10 @@ impl RelayWindow {
         receive_page.set_margin_top(48);
         receive_page.set_margin_bottom(48);
 
-        let recv_spinner = gtk::Spinner::new();
-        recv_spinner.set_size_request(48, 48);
+        let recv_spinner = gtk::DrawingArea::new();
+        recv_spinner.set_content_width(72);
+        recv_spinner.set_content_height(72);
         recv_spinner.set_halign(gtk::Align::Center);
-        recv_spinner.add_css_class("accent");
-        recv_spinner.set_spinning(true);
         receive_page.append(&recv_spinner);
 
         let recv_title = gtk::Label::new(Some(tr("Ready to Receive", "Eşleşme İçin Bekleniyor")));
@@ -425,12 +426,9 @@ impl RelayWindow {
 
         {
             let stack = main_stack.clone();
-            let sp = recv_spinner.clone();
             recv_tab_btn.connect_toggled(move |btn| {
                 if btn.is_active() {
                     stack.set_visible_child_name("receive");
-                    sp.set_spinning(false);
-                    sp.set_spinning(true);
                 }
             });
         }
@@ -623,7 +621,7 @@ impl RelayWindow {
                 pop.popdown();
                 let _ = st.cmd_tx.send(BackendCmd::StopDiscovery);
                 let _ = st.cmd_tx.send(BackendCmd::StartDiscovery);
-                st.scan_spinner.set_spinning(true);
+                st.scan_spinner.queue_draw();
                 st.show_toast(tr("Rescanning nearby devices…", "Yakındaki cihazlar yeniden taranıyor…"));
             });
         }
@@ -648,22 +646,66 @@ impl RelayWindow {
             });
         }
 
-        // Smooth animation timer for connecting/handshake rings
+        {
+            let phase = state.pulse_phase.clone();
+            state.scan_spinner.set_draw_func(move |_, cr, w, h| {
+                let cx = w as f64 / 2.0;
+                let cy = h as f64 / 2.0;
+                let r = (w.min(h) as f64 / 2.0) - 2.0;
+                cr.set_line_width(2.2);
+                cr.set_line_cap(cairo::LineCap::Round);
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.22);
+                cr.arc(cx, cy, r, 0.0, TAU);
+                let _ = cr.stroke();
+                let start = phase.get() - FRAC_PI_2;
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.95);
+                cr.arc(cx, cy, r, start, start + 1.9);
+                let _ = cr.stroke();
+            });
+        }
+        {
+            let phase = state.pulse_phase.clone();
+            recv_spinner.set_draw_func(move |_, cr, w, h| {
+                let cx = w as f64 / 2.0;
+                let cy = h as f64 / 2.0;
+                let max_r = (w.min(h) as f64 / 2.0) - 4.0;
+                let t = (phase.get() / TAU).fract();
+
+                // Expanding radar ripple
+                let ripple_r = 12.0 + t * (max_r - 12.0);
+                let ripple_alpha = (1.0 - t) * 0.45;
+                cr.set_line_width(2.0);
+                cr.set_source_rgba(0.23, 0.51, 0.96, ripple_alpha);
+                cr.arc(cx, cy, ripple_r, 0.0, TAU);
+                let _ = cr.stroke();
+
+                // Base ring + rotating arc
+                let ring_r = max_r * 0.68;
+                cr.set_line_width(3.6);
+                cr.set_line_cap(cairo::LineCap::Round);
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.18);
+                cr.arc(cx, cy, ring_r, 0.0, TAU);
+                let _ = cr.stroke();
+
+                let start = phase.get() - FRAC_PI_2;
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.95);
+                cr.arc(cx, cy, ring_r, start, start + 2.1);
+                let _ = cr.stroke();
+            });
+        }
+
+        // Smooth animation timer for scanning, receive radar, and connecting rings
         {
             let st = state.clone();
+            let recv_sp = recv_spinner.clone();
             glib::timeout_add_local(std::time::Duration::from_millis(30), move || {
-                let any_pulsing = st
-                    .tiles
-                    .borrow()
-                    .values()
-                    .any(|t| t.is_pulsing.get());
-                if any_pulsing {
-                    let next = (st.pulse_phase.get() + 0.11) % TAU;
-                    st.pulse_phase.set(next);
-                    for tile in st.tiles.borrow().values() {
-                        if tile.is_pulsing.get() {
-                            tile.drawing.queue_draw();
-                        }
+                let next = (st.pulse_phase.get() + 0.09) % TAU;
+                st.pulse_phase.set(next);
+                st.scan_spinner.queue_draw();
+                recv_sp.queue_draw();
+                for tile in st.tiles.borrow().values() {
+                    if tile.is_pulsing.get() {
+                        tile.drawing.queue_draw();
                     }
                 }
                 glib::ControlFlow::Continue
