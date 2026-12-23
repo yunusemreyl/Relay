@@ -239,13 +239,22 @@ impl RelayWindow {
         relay_card.add_css_class("relay-card");
         relay_card.set_vexpand(true);
 
+        let main_stack = gtk::Stack::new();
+        main_stack.set_transition_type(gtk::StackTransitionType::Crossfade);
+        main_stack.set_transition_duration(180);
+        main_stack.set_vexpand(true);
+
+        // --- Send Page ---
+        let send_page = gtk::Box::new(gtk::Orientation::Vertical, 14);
+        send_page.set_vexpand(true);
+
         let card_hint = gtk::Label::new(Some(
             tr("Drag and drop files here or click a device to send", "Dosyaları buraya sürükleyip bırakın veya göndermek için bir cihaza tıklayın"),
         ));
         card_hint.add_css_class("card-hint");
         card_hint.set_wrap(true);
         card_hint.set_justify(gtk::Justification::Center);
-        relay_card.append(&card_hint);
+        send_page.append(&card_hint);
 
         // Queued files bar (shown only when files are queued)
         let queued_pill = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -265,7 +274,7 @@ impl RelayWindow {
         let add_more_btn = gtk::Button::from_icon_name("list-add-symbolic");
         add_more_btn.add_css_class("flat");
         add_more_btn.add_css_class("circular");
-        add_more_btn.set_tooltip_text(Some("Dosya Ekle"));
+        add_more_btn.set_tooltip_text(Some(tr("Select Files", "Dosya Seç")));
         queued_pill.append(&add_more_btn);
 
         let clear_btn = gtk::Button::from_icon_name("window-close-symbolic");
@@ -274,7 +283,7 @@ impl RelayWindow {
         clear_btn.set_tooltip_text(Some(tr("Clear Selection", "Seçimi Temizle")));
         queued_pill.append(&clear_btn);
 
-        relay_card.append(&queued_pill);
+        send_page.append(&queued_pill);
 
         // Section header inside card
         let sec_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -284,10 +293,18 @@ impl RelayWindow {
         sec_lbl.set_hexpand(true);
         sec_row.append(&sec_lbl);
 
+        let select_files_btn = gtk::Button::new();
+        select_files_btn.add_css_class("flat");
+        let sf_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        sf_box.append(&gtk::Image::from_icon_name("document-open-symbolic"));
+        sf_box.append(&gtk::Label::new(Some(tr("Select Files", "Dosya Seç"))));
+        select_files_btn.set_child(Some(&sf_box));
+        sec_row.append(&select_files_btn);
+
         let scan_spinner = gtk::Spinner::new();
         scan_spinner.set_spinning(true);
         sec_row.append(&scan_spinner);
-        relay_card.append(&sec_row);
+        send_page.append(&sec_row);
 
         // Avatar FlowBox
         let flow_box = gtk::FlowBox::new();
@@ -299,7 +316,7 @@ impl RelayWindow {
         flow_box.set_homogeneous(true);
         flow_box.set_selection_mode(gtk::SelectionMode::None);
         flow_box.set_visible(false);
-        relay_card.append(&flow_box);
+        send_page.append(&flow_box);
 
         // Empty state inside card
         let empty_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -326,19 +343,94 @@ impl RelayWindow {
         empty_sub.set_justify(gtk::Justification::Center);
         empty_box.append(&empty_sub);
 
-        relay_card.append(&empty_box);
+        send_page.append(&empty_box);
+        main_stack.add_named(&send_page, Some("send"));
+
+        // --- Receive Page ---
+        let receive_page = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        receive_page.set_valign(gtk::Align::Center);
+        receive_page.set_vexpand(true);
+        receive_page.set_margin_top(48);
+        receive_page.set_margin_bottom(48);
+
+        let recv_icon = gtk::Image::from_icon_name("folder-download-symbolic");
+        recv_icon.set_pixel_size(52);
+        recv_icon.add_css_class("accent");
+        receive_page.append(&recv_icon);
+
+        let recv_title = gtk::Label::new(Some(tr("Ready to Receive", "Eşleşme İçin Bekleniyor")));
+        recv_title.add_css_class("title-3");
+        receive_page.append(&recv_title);
+
+        let recv_sub = gtk::Label::new(Some(tr(
+            "Waiting for incoming transfers. Make sure your device is visible above.",
+            "Gelen aktarımlar bekleniyor. Yukarıdan cihazınızın görünür olduğundan emin olun.",
+        )));
+        recv_sub.add_css_class("dim-label");
+        recv_sub.set_wrap(true);
+        recv_sub.set_justify(gtk::Justification::Center);
+        receive_page.append(&recv_sub);
+
+        let recv_status_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        recv_status_row.set_halign(gtk::Align::Center);
+        recv_status_row.set_margin_top(8);
+        let recv_spinner = gtk::Spinner::new();
+        recv_spinner.set_spinning(true);
+        recv_status_row.append(&recv_spinner);
+        let recv_status_lbl = gtk::Label::new(Some(tr(
+            "Listening via BLE & Wi-Fi…",
+            "BLE ve Wi-Fi üzerinden dinleniyor…",
+        )));
+        recv_status_lbl.add_css_class("caption");
+        recv_status_lbl.add_css_class("dim-label");
+        recv_status_row.append(&recv_status_lbl);
+        receive_page.append(&recv_status_row);
+
+        main_stack.add_named(&receive_page, Some("receive"));
+        main_stack.set_visible_child_name("send");
+
+        relay_card.append(&main_stack);
         outer_box.append(&relay_card);
 
-        // --- 3. Bottom Centered Pill Button ---
-        let bottom_btn = gtk::Button::new();
-        bottom_btn.add_css_class("bottom-pill");
-        bottom_btn.set_halign(gtk::Align::Center);
+        // --- 3. Bottom Centered Segmented Pill (Receive Files | Send Files) ---
+        let mode_pill = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        mode_pill.add_css_class("mode-pill");
+        mode_pill.set_halign(gtk::Align::Center);
 
-        let bottom_btn_content = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        bottom_btn_content.append(&gtk::Image::from_icon_name("document-open-symbolic"));
-        bottom_btn_content.append(&gtk::Label::new(Some(tr("Select Files", "Dosya Seç"))));
-        bottom_btn.set_child(Some(&bottom_btn_content));
-        outer_box.append(&bottom_btn);
+        let recv_tab_btn = gtk::ToggleButton::new();
+        let recv_tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        recv_tab_box.append(&gtk::Image::from_icon_name("folder-download-symbolic"));
+        recv_tab_box.append(&gtk::Label::new(Some(tr("Receive Files", "Dosya Al"))));
+        recv_tab_btn.set_child(Some(&recv_tab_box));
+
+        let send_tab_btn = gtk::ToggleButton::new();
+        send_tab_btn.set_group(Some(&recv_tab_btn));
+        send_tab_btn.set_active(true);
+        let send_tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        send_tab_box.append(&gtk::Image::from_icon_name("document-send-symbolic"));
+        send_tab_box.append(&gtk::Label::new(Some(tr("Send Files", "Dosya Gönder"))));
+        send_tab_btn.set_child(Some(&send_tab_box));
+
+        mode_pill.append(&recv_tab_btn);
+        mode_pill.append(&send_tab_btn);
+        outer_box.append(&mode_pill);
+
+        {
+            let stack = main_stack.clone();
+            recv_tab_btn.connect_toggled(move |btn| {
+                if btn.is_active() {
+                    stack.set_visible_child_name("receive");
+                }
+            });
+        }
+        {
+            let stack = main_stack.clone();
+            send_tab_btn.connect_toggled(move |btn| {
+                if btn.is_active() {
+                    stack.set_visible_child_name("send");
+                }
+            });
+        }
 
         clamp.set_child(Some(&outer_box));
         scrolled.set_child(Some(&clamp));
@@ -412,7 +504,7 @@ impl RelayWindow {
         // File picker buttons
         {
             let st = state.clone();
-            bottom_btn.connect_clicked(move |_| {
+            select_files_btn.connect_clicked(move |_| {
                 st.open_file_picker(None);
             });
         }
