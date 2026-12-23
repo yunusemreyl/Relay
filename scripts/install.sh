@@ -33,6 +33,9 @@ install -Dm644 \
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f -t "$DATA_HOME/icons/hicolor" || true
 fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$DATA_HOME/applications" || true
+fi
 
 echo "==> İkili dosya $BIN_DIR/relay konumuna kuruluyor..."
 if [[ -w "$BIN_DIR" ]]; then

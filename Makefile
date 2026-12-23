@@ -1,4 +1,4 @@
-.PHONY: build release test run install clean
+.PHONY: build release test run install uninstall clean
 
 build:
 	cargo build --workspace
@@ -14,6 +14,9 @@ run:
 
 install:
 	./scripts/install.sh
+
+uninstall:
+	./scripts/uninstall.sh
 
 clean:
 	cargo clean
