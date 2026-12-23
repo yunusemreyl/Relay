@@ -512,7 +512,12 @@ impl RelayWindow {
                     .application_name("Relay")
                     .application_icon("io.github.yunus.Relay")
                     .version("0.1.0")
-                    .developer_name("Yunus")
+                    .developer_name("yunusemreyl")
+                    .developers(vec!["yunusemreyl"])
+                    .copyright("© 2026 yunusemreyl")
+                    .website("https://github.com/yunusemreyl/relay")
+                    .issue_url("https://github.com/yunusemreyl/relay/issues")
+                    .license_type(gtk::License::Gpl30)
                     .comments(tr("High-speed GTK4/libadwaita Quick Share client written in pure Rust (BLE + 5 GHz Wi-Fi Direct)", "Saf Rust ile yazılmış yüksek hızlı GTK4/libadwaita Quick Share istemcisi (BLE + 5 GHz Wi-Fi Direct)"))
                     .build();
                 about.present(Some(&win));
