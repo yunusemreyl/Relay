@@ -73,6 +73,12 @@ pub struct RelayWindow {
     vis_temp_check: gtk::CheckButton,
     updating_vis_ui: Rc<RefCell<bool>>,
     scan_spinner: gtk::DrawingArea,
+    recv_idle_box: gtk::Box,
+    recv_active_box: gtk::Box,
+    recv_peer_lbl: gtk::Label,
+    recv_file_lbl: gtk::Label,
+    recv_progress_bar: gtk::ProgressBar,
+    recv_speed_lbl: gtk::Label,
     cmd_tx: UnboundedSender<BackendCmd>,
     config: Rc<RefCell<RelayConfig>>,
     pulse_phase: Rc<Cell<f64>>,
@@ -352,18 +358,21 @@ impl RelayWindow {
         let receive_page = gtk::Box::new(gtk::Orientation::Vertical, 12);
         receive_page.set_valign(gtk::Align::Center);
         receive_page.set_vexpand(true);
-        receive_page.set_margin_top(48);
-        receive_page.set_margin_bottom(48);
+        receive_page.set_margin_top(36);
+        receive_page.set_margin_bottom(36);
+
+        let recv_idle_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        recv_idle_box.set_valign(gtk::Align::Center);
 
         let recv_spinner = gtk::DrawingArea::new();
         recv_spinner.set_content_width(72);
         recv_spinner.set_content_height(72);
         recv_spinner.set_halign(gtk::Align::Center);
-        receive_page.append(&recv_spinner);
+        recv_idle_box.append(&recv_spinner);
 
         let recv_title = gtk::Label::new(Some(tr("Ready to Receive", "Eşleşme İçin Bekleniyor")));
         recv_title.add_css_class("title-3");
-        receive_page.append(&recv_title);
+        recv_idle_box.append(&recv_title);
 
         let recv_sub = gtk::Label::new(Some(tr(
             "Waiting for incoming transfers. Make sure your device is visible above.",
@@ -372,7 +381,7 @@ impl RelayWindow {
         recv_sub.add_css_class("dim-label");
         recv_sub.set_wrap(true);
         recv_sub.set_justify(gtk::Justification::Center);
-        receive_page.append(&recv_sub);
+        recv_idle_box.append(&recv_sub);
 
         let recv_status_lbl = gtk::Label::new(Some(tr(
             "Listening via BLE & Wi-Fi…",
@@ -381,7 +390,41 @@ impl RelayWindow {
         recv_status_lbl.add_css_class("caption");
         recv_status_lbl.add_css_class("dim-label");
         recv_status_lbl.set_margin_top(4);
-        receive_page.append(&recv_status_lbl);
+        recv_idle_box.append(&recv_status_lbl);
+        receive_page.append(&recv_idle_box);
+
+        let recv_active_box = gtk::Box::new(gtk::Orientation::Vertical, 10);
+        recv_active_box.set_valign(gtk::Align::Center);
+        recv_active_box.set_halign(gtk::Align::Fill);
+        recv_active_box.set_margin_start(28);
+        recv_active_box.set_margin_end(28);
+        recv_active_box.set_visible(false);
+
+        let recv_active_icon = gtk::Image::from_icon_name("folder-download-symbolic");
+        recv_active_icon.set_pixel_size(40);
+        recv_active_icon.add_css_class("accent");
+        recv_active_box.append(&recv_active_icon);
+
+        let recv_peer_lbl = gtk::Label::new(None);
+        recv_peer_lbl.add_css_class("title-4");
+        recv_active_box.append(&recv_peer_lbl);
+
+        let recv_file_lbl = gtk::Label::new(None);
+        recv_file_lbl.add_css_class("dim-label");
+        recv_file_lbl.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+        recv_active_box.append(&recv_file_lbl);
+
+        let recv_progress_bar = gtk::ProgressBar::new();
+        recv_progress_bar.set_show_text(true);
+        recv_progress_bar.set_margin_top(6);
+        recv_active_box.append(&recv_progress_bar);
+
+        let recv_speed_lbl = gtk::Label::new(None);
+        recv_speed_lbl.add_css_class("caption");
+        recv_speed_lbl.add_css_class("dim-label");
+        recv_active_box.append(&recv_speed_lbl);
+
+        receive_page.append(&recv_active_box);
 
         main_stack.add_named(&receive_page, Some("receive"));
         main_stack.set_visible_child_name("send");
@@ -468,6 +511,12 @@ impl RelayWindow {
             vis_temp_check: vis_temp_check.clone(),
             updating_vis_ui: Rc::new(RefCell::new(false)),
             scan_spinner,
+            recv_idle_box,
+            recv_active_box,
+            recv_peer_lbl,
+            recv_file_lbl,
+            recv_progress_bar,
+            recv_speed_lbl,
             cmd_tx: cmd_tx.clone(),
             config: config_rc,
             pulse_phase: Rc::new(Cell::new(0.0)),
@@ -1057,7 +1106,8 @@ impl RelayWindow {
             let mut extras = Vec::new();
             for tid in order.iter().rev() {
                 if let Some(rec) = tmap.get(tid) {
-                    if !rec.tile_dismissed
+                    if rec.kind == TransferKind::Outbound
+                        && !rec.tile_dismissed
                         && !eps.iter().any(|e| e.id == rec.id)
                         && !seen_names.contains(&rec.peer_name)
                     {
@@ -1481,6 +1531,50 @@ impl RelayWindow {
                     st.rebuild_grid();
                 }
             });
+        }
+
+        if updated_rec.kind == TransferKind::Inbound {
+            self.recv_idle_box.set_visible(false);
+            self.recv_active_box.set_visible(true);
+            self.recv_peer_lbl.set_text(&updated_rec.peer_name);
+            self.recv_file_lbl.set_text(&updated_rec.item_label);
+            let frac = if updated_rec.total_bytes > 0 {
+                (updated_rec.ack_bytes as f64 / updated_rec.total_bytes as f64).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            self.recv_progress_bar.set_fraction(frac);
+            match updated_rec.state {
+                TransferState::ReceivingFiles => {
+                    let pct = (frac * 100.0).round() as u32;
+                    self.recv_progress_bar.set_text(Some(&format!("{pct}%")));
+                    let speed = if updated_rec.speed_bps > 0.0 {
+                        format!("{}/s", format_bytes(updated_rec.speed_bps as u64))
+                    } else {
+                        tr("Receiving", "Alınıyor").to_string()
+                    };
+                    self.recv_speed_lbl.set_text(&format!(
+                        "{} / {} · {}",
+                        format_bytes(updated_rec.ack_bytes),
+                        format_bytes(updated_rec.total_bytes),
+                        speed
+                    ));
+                }
+                TransferState::Finished => {
+                    self.recv_progress_bar.set_fraction(1.0);
+                    self.recv_progress_bar.set_text(Some("100%"));
+                    self.recv_speed_lbl.set_text(tr("Completed", "Tamamlandı"));
+                }
+                TransferState::Cancelled => {
+                    self.recv_speed_lbl.set_text(tr("Cancelled", "İptal edildi"));
+                }
+                TransferState::Disconnected => {
+                    self.recv_speed_lbl.set_text(tr("Disconnected", "Bağlantı kesildi"));
+                }
+                _ => {
+                    self.recv_speed_lbl.set_text(tr("Connecting…", "Bağlanılıyor…"));
+                }
+            }
         }
 
         if is_new {
