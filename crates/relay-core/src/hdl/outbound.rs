@@ -135,7 +135,7 @@ const BLE_UPGRADE_THRESHOLD_BYTES: i64 = 128 * 1024;
 /// How long to wait, after consent, for the phone (advertiser) to offer a Wi-Fi
 /// upgrade path before falling back to sending over BLE. When it comes, the
 /// offer arrives within a few hundred ms, so this only bounds the give-up time.
-const BWU_OFFER_TIMEOUT: Duration = Duration::from_secs(5);
+const BWU_OFFER_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long to wait for the phone's retry offer after declining an unusable or
 /// unreachable offer (Nearby's BWU manager steps immediately to the next medium
 /// on `UPGRADE_FAILURE`, or retries after a short backoff).
