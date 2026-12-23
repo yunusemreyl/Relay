@@ -75,7 +75,11 @@ pub struct RelayWindow {
     scan_spinner: gtk::DrawingArea,
     recv_idle_box: gtk::Box,
     recv_active_box: gtk::Box,
-    recv_active_icon: gtk::Image,
+    recv_active_icon: gtk::DrawingArea,
+    recv_cancel_btn: gtk::Button,
+    active_inbound_id: Rc<RefCell<Option<String>>>,
+    recv_progress_frac: Rc<Cell<f64>>,
+    recv_is_finished: Rc<Cell<bool>>,
     recv_peer_lbl: gtk::Label,
     recv_file_lbl: gtk::Label,
     recv_progress_bar: gtk::ProgressBar,
@@ -400,9 +404,10 @@ impl RelayWindow {
         recv_active_box.set_margin_end(28);
         recv_active_box.set_visible(false);
 
-        let recv_active_icon = gtk::Image::from_icon_name("folder-download-symbolic");
-        recv_active_icon.set_pixel_size(40);
-        recv_active_icon.add_css_class("accent");
+        let recv_active_icon = gtk::DrawingArea::new();
+        recv_active_icon.set_content_width(52);
+        recv_active_icon.set_content_height(52);
+        recv_active_icon.set_halign(gtk::Align::Center);
         recv_active_box.append(&recv_active_icon);
 
         let recv_peer_lbl = gtk::Label::new(None);
@@ -423,6 +428,13 @@ impl RelayWindow {
         recv_speed_lbl.add_css_class("caption");
         recv_speed_lbl.add_css_class("dim-label");
         recv_active_box.append(&recv_speed_lbl);
+
+        let recv_cancel_btn = gtk::Button::with_label(tr("Cancel", "İptal Et"));
+        recv_cancel_btn.add_css_class("destructive-action");
+        recv_cancel_btn.add_css_class("pill");
+        recv_cancel_btn.set_halign(gtk::Align::Center);
+        recv_cancel_btn.set_margin_top(8);
+        recv_active_box.append(&recv_cancel_btn);
 
         receive_page.append(&recv_active_box);
 
@@ -515,6 +527,10 @@ impl RelayWindow {
             recv_idle_box,
             recv_active_box,
             recv_active_icon,
+            recv_cancel_btn,
+            active_inbound_id: Rc::new(RefCell::new(None)),
+            recv_progress_frac: Rc::new(Cell::new(0.0)),
+            recv_is_finished: Rc::new(Cell::new(false)),
             recv_peer_lbl,
             recv_file_lbl,
             recv_progress_bar,
@@ -742,6 +758,80 @@ impl RelayWindow {
                 cr.set_source_rgba(0.23, 0.51, 0.96, 0.95);
                 cr.arc(cx, cy, ring_r, start, start + 2.1);
                 let _ = cr.stroke();
+            });
+        }
+
+        {
+            let frac = state.recv_progress_frac.clone();
+            let done = state.recv_is_finished.clone();
+            state.recv_active_icon.set_draw_func(move |_, cr, w, h| {
+                let wf = w as f64;
+                let hf = h as f64;
+                let cx = wf / 2.0;
+                let cy = hf / 2.0;
+                let r = (wf.min(hf) / 2.0) - 2.0;
+
+                if done.get() {
+                    cr.set_source_rgba(0.16, 0.78, 0.49, 0.95);
+                    cr.arc(cx, cy, r, 0.0, TAU);
+                    let _ = cr.fill();
+
+                    cr.set_source_rgba(1.0, 1.0, 1.0, 0.98);
+                    cr.set_line_width(3.6);
+                    cr.set_line_cap(cairo::LineCap::Round);
+                    cr.set_line_join(cairo::LineJoin::Round);
+                    cr.move_to(cx - 10.0, cy + 1.0);
+                    cr.line_to(cx - 3.0, cy + 8.0);
+                    cr.line_to(cx + 10.5, cy - 7.5);
+                    let _ = cr.stroke();
+                    return;
+                }
+
+                // Clip to circle and fill from bottom to top according to progress
+                cr.save().ok();
+                cr.arc(cx, cy, r, 0.0, TAU);
+                cr.clip();
+
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.14);
+                cr.rectangle(0.0, 0.0, wf, hf);
+                let _ = cr.fill();
+
+                let f = frac.get().clamp(0.0, 1.0);
+                let fill_h = hf * f;
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.88);
+                cr.rectangle(0.0, hf - fill_h, wf, fill_h);
+                let _ = cr.fill();
+                cr.restore().ok();
+
+                // Circle border
+                cr.set_line_width(2.0);
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.65);
+                cr.arc(cx, cy, r, 0.0, TAU);
+                let _ = cr.stroke();
+
+                // Crisp download arrow + tray icon
+                cr.set_source_rgba(1.0, 1.0, 1.0, 0.95);
+                cr.set_line_width(2.8);
+                cr.set_line_cap(cairo::LineCap::Round);
+                cr.set_line_join(cairo::LineJoin::Round);
+                cr.move_to(cx, cy - 10.0);
+                cr.line_to(cx, cy + 4.5);
+                let _ = cr.stroke();
+                cr.move_to(cx - 6.0, cy - 1.0);
+                cr.line_to(cx, cy + 5.0);
+                cr.line_to(cx + 6.0, cy - 1.0);
+                let _ = cr.stroke();
+                cr.move_to(cx - 8.5, cy + 9.5);
+                cr.line_to(cx + 8.5, cy + 9.5);
+                let _ = cr.stroke();
+            });
+        }
+        {
+            let st = state.clone();
+            state.recv_cancel_btn.connect_clicked(move |_| {
+                if let Some(tid) = st.active_inbound_id.borrow().clone() {
+                    let _ = st.cmd_tx.send(BackendCmd::CancelTransfer(tid));
+                }
             });
         }
 
@@ -1536,6 +1626,7 @@ impl RelayWindow {
         }
 
         if updated_rec.kind == TransferKind::Inbound {
+            *self.active_inbound_id.borrow_mut() = Some(updated_rec.id.clone());
             self.recv_idle_box.set_visible(false);
             self.recv_active_box.set_visible(true);
             self.recv_peer_lbl.set_text(&updated_rec.peer_name);
@@ -1545,13 +1636,13 @@ impl RelayWindow {
             } else {
                 0.0
             };
+            self.recv_progress_frac.set(frac);
             self.recv_progress_bar.set_fraction(frac);
             match updated_rec.state {
                 TransferState::ReceivingFiles => {
+                    self.recv_is_finished.set(false);
+                    self.recv_cancel_btn.set_visible(true);
                     self.recv_active_box.remove_css_class("recv-fly-to-history");
-                    self.recv_active_icon.set_icon_name(Some("folder-download-symbolic"));
-                    self.recv_active_icon.remove_css_class("success");
-                    self.recv_active_icon.add_css_class("accent");
                     let pct = (frac * 100.0).round() as u32;
                     self.recv_progress_bar.set_text(Some(&format!("{pct}%")));
                     let speed = if updated_rec.speed_bps > 0.0 {
@@ -1567,9 +1658,9 @@ impl RelayWindow {
                     ));
                 }
                 TransferState::Finished => {
-                    self.recv_active_icon.set_icon_name(Some("emblem-ok-symbolic"));
-                    self.recv_active_icon.remove_css_class("accent");
-                    self.recv_active_icon.add_css_class("success");
+                    self.recv_is_finished.set(true);
+                    self.recv_progress_frac.set(1.0);
+                    self.recv_cancel_btn.set_visible(false);
                     self.recv_progress_bar.set_fraction(1.0);
                     self.recv_progress_bar.set_text(Some("100%"));
                     self.recv_speed_lbl.set_text(tr("Completed", "Tamamlandı"));
@@ -1585,15 +1676,27 @@ impl RelayWindow {
                     });
                 }
                 TransferState::Cancelled => {
+                    self.recv_is_finished.set(false);
+                    self.recv_cancel_btn.set_visible(false);
                     self.recv_speed_lbl.set_text(tr("Cancelled", "İptal edildi"));
+                    let st = self.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
+                        st.recv_active_box.set_visible(false);
+                        st.recv_idle_box.set_visible(true);
+                    });
                 }
                 TransferState::Disconnected => {
+                    self.recv_is_finished.set(false);
+                    self.recv_cancel_btn.set_visible(false);
                     self.recv_speed_lbl.set_text(tr("Disconnected", "Bağlantı kesildi"));
                 }
                 _ => {
+                    self.recv_is_finished.set(false);
+                    self.recv_cancel_btn.set_visible(true);
                     self.recv_speed_lbl.set_text(tr("Connecting…", "Bağlanılıyor…"));
                 }
             }
+            self.recv_active_icon.queue_draw();
         }
 
         if is_new {
