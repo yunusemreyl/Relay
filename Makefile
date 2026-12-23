@@ -13,7 +13,7 @@ run:
 	cargo run -p relay
 
 install:
-	./scripts/install.sh
+	./install.sh
 
 uninstall:
 	./scripts/uninstall.sh

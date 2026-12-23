@@ -1,0 +1,58 @@
+name: Release Packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            libdbus-1-dev \
+            protobuf-compiler \
+            pkg-config \
+            rpm
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-deb and cargo-generate-rpm
+        run: cargo install cargo-deb cargo-generate-rpm
+
+      - name: Build release binary
+        run: cargo build --release --workspace
+
+      - name: Build .deb package
+        run: cargo deb -p relay --no-build
+
+      - name: Build .rpm package
+        run: cargo generate-rpm -p crates/relay-app
+
+      - name: Build portable .tar.gz
+        run: |
+          mkdir -p dist/relay-linux-x86_64/data
+          cp target/release/relay dist/relay-linux-x86_64/
+          cp install.sh dist/relay-linux-x86_64/
+          cp -r data/* dist/relay-linux-x86_64/data/
+          tar -czf dist/relay-linux-x86_64.tar.gz -C dist relay-linux-x86_64
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/debian/*.deb
+            target/generate-rpm/*.rpm
+            dist/relay-linux-x86_64.tar.gz

@@ -20,3 +20,27 @@ directories = "6.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 rqs_lib = { path = "../relay-core", features = ["experimental"] }
+
+[package.metadata.deb]
+maintainer = "yunusemreyl <118895936+yunusemreyl@users.noreply.github.com>"
+copyright = "2026, yunusemreyl"
+license-file = ["../../README.md", "0"]
+depends = "$auto, libgtk-4-1, libadwaita-1-0, bluez, network-manager"
+section = "net"
+priority = "optional"
+assets = [
+    ["target/release/relay", "usr/bin/", "755"],
+    ["../../data/io.github.yunus.Relay.desktop", "usr/share/applications/", "644"],
+    ["../../data/icons/hicolor/scalable/apps/io.github.yunus.Relay.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../data/icons/hicolor/symbolic/apps/io.github.yunus.Relay-symbolic.svg", "usr/share/icons/hicolor/symbolic/apps/", "644"],
+    ["../../data/nautilus/relay_nautilus.py", "usr/share/nautilus-python/extensions/", "644"],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/relay", dest = "/usr/bin/relay", mode = "755" },
+    { source = "../../data/io.github.yunus.Relay.desktop", dest = "/usr/share/applications/io.github.yunus.Relay.desktop", mode = "644" },
+    { source = "../../data/icons/hicolor/scalable/apps/io.github.yunus.Relay.svg", dest = "/usr/share/icons/hicolor/scalable/apps/io.github.yunus.Relay.svg", mode = "644" },
+    { source = "../../data/icons/hicolor/symbolic/apps/io.github.yunus.Relay-symbolic.svg", dest = "/usr/share/icons/hicolor/symbolic/apps/io.github.yunus.Relay-symbolic.svg", mode = "644" },
+    { source = "../../data/nautilus/relay_nautilus.py", dest = "/usr/share/nautilus-python/extensions/relay_nautilus.py", mode = "644" },
+]
