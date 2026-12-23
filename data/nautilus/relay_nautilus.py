@@ -1,0 +1,35 @@
+import subprocess
+from typing import List
+
+import gi
+
+gi.require_version("GObject", "2.0")
+from gi.repository import GObject, Nautilus  # type: ignore  # noqa: E402
+
+
+class RelayMenuProvider(GObject.GObject, Nautilus.MenuProvider):
+    def __init__(self):
+        super().__init__()
+
+    def on_menu_item_activate(
+        self, _menu: Nautilus.MenuItem, files: List[Nautilus.FileInfo]
+    ):
+        paths = [f.get_location().get_path() for f in files if f.get_location() is not None]
+        paths = [p for p in paths if p]
+        if not paths:
+            return
+        try:
+            subprocess.Popen(["/usr/local/bin/relay", *paths])
+        except Exception as e:
+            print("Relay Nautilus error:", e)
+
+    def get_file_items(self, files: List[Nautilus.FileInfo]) -> List[Nautilus.MenuItem]:
+        if len(files) == 0 or any(f.is_directory() for f in files):
+            return []
+
+        item = Nautilus.MenuItem(
+            name="RelayMenuProvider::SendFiles",
+            label="Relay ile Gönder",
+        )
+        item.connect("activate", self.on_menu_item_activate, files)
+        return [item]

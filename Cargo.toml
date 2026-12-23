@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/relay-core", "crates/relay-app"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

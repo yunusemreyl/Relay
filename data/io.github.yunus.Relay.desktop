@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Relay
+GenericName=Hızlı Dosya Paylaşımı
+Comment=BLE ve 5 GHz Wi-Fi Direct ile yüksek hızlı Quick Share istemcisi
+Exec=/usr/local/bin/relay %U
+Icon=io.github.yunus.Relay
+Terminal=false
+Type=Application
+Categories=Network;FileTransfer;GTK;
+StartupNotify=true
+StartupWMClass=io.github.yunus.Relay
+Keywords=Quick Share;Nearby;Share;Dosya;Paylaş;Relay;

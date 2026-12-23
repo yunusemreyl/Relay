@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#2e3436">
+    <!-- Laptop (left) -->
+    <path d="M 1 4 C 0.723 4 0.5 4.223 0.5 4.5 L 0.5 9.5 C 0.5 9.777 0.723 10 1 10 L 5.5 10 C 5.777 10 6 9.777 6 9.5 L 6 4.5 C 6 4.223 5.777 4 5.5 4 Z M 1.5 5 L 5 5 L 5 9 L 1.5 9 Z"/>
+    <rect x="0" y="10.5" width="6.5" height="1.5" rx="0.75"/>
+    <!-- Smartphone (right) -->
+    <path d="M 11.5 3 C 10.671 3 10 3.671 10 4.5 L 10 12.5 C 10 13.329 10.671 14 11.5 14 L 14.5 14 C 15.329 14 16 13.329 16 12.5 L 16 4.5 C 16 3.671 15.329 3 14.5 3 Z M 11.2 4.3 L 14.8 4.3 L 14.8 12.3 L 11.2 12.3 Z"/>
+    <!-- Top signal arc -->
+    <path d="M 5.5 2.5 C 6.8 1.2 9.2 1.2 10.5 2.5 L 9.7 3.3 C 8.8 2.4 7.2 2.4 6.3 3.3 Z"/>
+    <!-- Bidirectional transfer arrows centered in gap -->
+    <path d="M 6.8 7 L 9.2 7 L 9.2 8 L 6.8 8 Z"/>
+    <path d="M 7.3 5.8 L 5.3 7.5 L 7.3 9.2 Z"/>
+    <path d="M 8.7 5.8 L 10.7 7.5 L 8.7 9.2 Z"/>
+  </g>
+</svg>

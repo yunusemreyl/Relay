@@ -1,0 +1,202 @@
+.relay-header-brand {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: alpha(@window_fg_color, 0.65);
+    margin-left: 6px;
+}
+
+.device-hero-title {
+    font-size: 20pt;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+.hero-edit-btn {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 2px;
+    color: alpha(@window_fg_color, 0.55);
+}
+
+.hero-edit-btn:hover {
+    color: @window_fg_color;
+}
+
+.history-btn {
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 9pt;
+    font-weight: 600;
+    color: alpha(@window_fg_color, 0.85);
+}
+
+.history-btn:hover {
+    background-color: alpha(@window_fg_color, 0.08);
+}
+
+.vis-caption {
+    font-size: 9.5pt;
+    color: alpha(@window_fg_color, 0.68);
+}
+
+.vis-dropdown > button {
+    padding: 2px 8px;
+    min-height: 24px;
+    border-radius: 8px;
+    color: @accent_color;
+    font-weight: 600;
+    font-size: 9.5pt;
+    background-color: transparent;
+}
+
+.vis-dropdown > button:hover {
+    background-color: alpha(@accent_bg_color, 0.1);
+}
+
+.vis-temp-check {
+    font-size: 9.5pt;
+    color: alpha(@window_fg_color, 0.78);
+}
+
+.relay-card {
+    border-radius: 22px;
+    background-color: @card_bg_color;
+    border: 1px solid alpha(@window_fg_color, 0.08);
+    box-shadow: 0 4px 18px alpha(#000000, 0.06);
+    padding: 20px 18px 24px 18px;
+    transition: all 180ms ease;
+}
+
+.relay-card.drag-active {
+    border: 2px dashed @accent_bg_color;
+    background-color: alpha(@accent_bg_color, 0.08);
+}
+
+.card-hint {
+    font-size: 10pt;
+    color: alpha(@window_fg_color, 0.72);
+}
+
+.section-caption {
+    font-size: 9pt;
+    font-weight: 600;
+    color: alpha(@window_fg_color, 0.55);
+}
+
+.queued-pill {
+    background-color: alpha(@accent_bg_color, 0.11);
+    border: 1px solid alpha(@accent_bg_color, 0.25);
+    border-radius: 14px;
+    padding: 6px 12px;
+}
+
+.device-tile {
+    border-radius: 16px;
+    padding: 8px 6px;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.device-tile:hover {
+    background-color: alpha(@window_fg_color, 0.05);
+}
+
+.device-tile:active {
+    background-color: alpha(@window_fg_color, 0.09);
+}
+
+.avatar-circle {
+    min-width: 64px;
+    min-height: 64px;
+    border-radius: 999px;
+}
+
+.avatar-c0 {
+    background-image: linear-gradient(135deg, #8B9DF8, #6B7EE8);
+}
+
+.avatar-c1 {
+    background-image: linear-gradient(135deg, #98A9FA, #7488EE);
+}
+
+.avatar-c2 {
+    background-image: linear-gradient(135deg, #6EB8F6, #4C8FE6);
+}
+
+.avatar-c3 {
+    background-image: linear-gradient(135deg, #56C6B9, #319D99);
+}
+
+.avatar-c4 {
+    background-image: linear-gradient(135deg, #A78BFA, #7C5CE6);
+}
+
+.avatar-c5 {
+    background-image: linear-gradient(135deg, #F093A4, #D96C84);
+}
+
+.avatar-initial {
+    font-size: 22pt;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+.device-badge {
+    min-width: 22px;
+    min-height: 22px;
+    border-radius: 999px;
+    background-color: @card_bg_color;
+    border: 1px solid alpha(@window_fg_color, 0.12);
+    box-shadow: 0 1px 4px alpha(#000000, 0.22);
+    padding: 3px;
+}
+
+.device-name {
+    font-size: 9.5pt;
+    font-weight: 500;
+}
+
+.device-status {
+    font-size: 8.5pt;
+    color: alpha(@window_fg_color, 0.56);
+    font-variant-numeric: tabular-nums;
+}
+
+.device-status.active {
+    color: @accent_color;
+    font-weight: 600;
+}
+
+.device-status.done {
+    color: @success_color;
+    font-weight: 600;
+}
+
+.bottom-pill {
+    border-radius: 999px;
+    padding: 10px 24px;
+    font-weight: 600;
+    font-size: 10pt;
+    background-color: alpha(@window_fg_color, 0.08);
+    border: 1px solid alpha(@window_fg_color, 0.08);
+}
+
+.bottom-pill:hover {
+    background-color: alpha(@window_fg_color, 0.13);
+}
+
+.pin-badge {
+    font-family: monospace;
+    font-size: 22pt;
+    font-weight: 800;
+    letter-spacing: 6px;
+    padding: 8px 18px;
+    border-radius: 12px;
+    background-color: alpha(@accent_bg_color, 0.12);
+    color: @accent_fg_color;
+}
+
+.speed-caption {
+    font-variant-numeric: tabular-nums;
+}
