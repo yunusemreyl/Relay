@@ -683,6 +683,38 @@ fn translate_extra(en: &str, lang: Lang) -> Option<&'static str> {
             "Transferência concluída",
             "Передача завершена",
         ],
+        "Securing connection…" => [
+            "Verbindung wird gesichert…",
+            "Sécurisation de la connexion…",
+            "Asegurando la conexión…",
+            "Protezione connessione…",
+            "A proteger a ligação…",
+            "Защита соединения…",
+        ],
+        "Joining Wi-Fi Direct…" => [
+            "Wi-Fi Direct wird verbunden…",
+            "Connexion à Wi-Fi Direct…",
+            "Conectando a Wi-Fi Direct…",
+            "Connessione a Wi-Fi Direct…",
+            "A ligar ao Wi-Fi Direct…",
+            "Подключение к Wi-Fi Direct…",
+        ],
+        "Starting transfer shortly…" => [
+            "Übertragung startet gleich…",
+            "Démarrage imminent du transfert…",
+            "La transferencia comenzará pronto…",
+            "Avvio trasferimento a breve…",
+            "A iniciar transferência em breve…",
+            "Передача скоро начнётся…",
+        ],
+        "Connected · Preparing Wi-Fi Direct…" => [
+            "Verbunden · Wi-Fi Direct wird vorbereitet…",
+            "Connecté · Préparation de Wi-Fi Direct…",
+            "Conectado · Preparando Wi-Fi Direct…",
+            "Connesso · Preparazione Wi-Fi Direct…",
+            "Ligado · A preparar Wi-Fi Direct…",
+            "Подключено · Подготовка Wi-Fi Direct…",
+        ],
         _ => return None,
     };
 

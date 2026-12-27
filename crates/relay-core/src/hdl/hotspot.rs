@@ -101,6 +101,18 @@ fn iface_ipv4(ifname: &str) -> Option<Ipv4Addr> {
     })
 }
 
+fn freq_to_channel(freq: i32) -> Option<u32> {
+    if (2412..=2472).contains(&freq) && (freq - 2407) % 5 == 0 {
+        Some(((freq - 2407) / 5) as u32)
+    } else if freq == 2484 {
+        Some(14)
+    } else if (5180..=5885).contains(&freq) && (freq - 5000) % 5 == 0 {
+        Some(((freq - 5000) / 5) as u32)
+    } else {
+        None
+    }
+}
+
 /// Joins a peer-hosted Wi-Fi network (the phone's Wi-Fi Direct group appears
 /// as a WPA2 AP) and waits for an address. Takes the Wi-Fi interface off its
 /// current network for the duration; the guard restores it on drop.
@@ -164,9 +176,14 @@ pub async fn join_wifi(ssid: &str, password: &str, freq: i32) -> Result<JoinGuar
         "ipv6.method",
         "disabled",
     ];
+    let channel_str = freq_to_channel(freq).map(|c| c.to_string());
     if let Some(b) = band {
         add_args.push("802-11-wireless.band");
         add_args.push(b);
+    }
+    if let Some(ref ch) = channel_str {
+        add_args.push("802-11-wireless.channel");
+        add_args.push(ch);
     }
     nmcli(&add_args).await?;
 

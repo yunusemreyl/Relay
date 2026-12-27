@@ -366,7 +366,34 @@ pub async fn wait_discovery_scan_stopped(timeout: Duration) {
             _ = tokio::time::sleep_until(deadline) => break,
         }
     }
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    tokio::time::sleep(Duration::from_millis(120)).await;
+}
+
+/// Checks if a phone (resolvable private LE address: Random + top two MSB 0b01)
+/// is currently connected to us over LE, bounded so a wedged D-Bus call cannot
+/// stall discovery.
+async fn any_phone_connected(adapter: &Adapter) -> bool {
+    tokio::time::timeout(Duration::from_secs(2), async {
+        let Ok(addrs) = adapter.device_addresses().await else {
+            return false;
+        };
+        for addr in addrs {
+            let Ok(dev) = adapter.device(addr) else {
+                continue;
+            };
+            if !matches!(dev.is_connected().await, Ok(true)) {
+                continue;
+            }
+            if matches!(dev.address_type().await, Ok(AddressType::LeRandom))
+                && addr.0[0] & 0xC0 == 0x40
+            {
+                return true;
+            }
+        }
+        false
+    })
+    .await
+    .unwrap_or(false)
 }
 
 /// Number of active transfers pausing outbound BLE recipient discovery.
@@ -513,8 +540,8 @@ async fn scan_all(
     Ok(seen_in_window)
 }
 
-const DISCOVERY_WINDOW: Duration = Duration::from_secs(3);
-const DISCOVERY_PAUSE: Duration = Duration::from_millis(600);
+const DISCOVERY_WINDOW: Duration = Duration::from_secs(2);
+const DISCOVERY_PAUSE: Duration = Duration::from_millis(1200);
 const BLE_STALE_TTL: Duration = Duration::from_secs(12);
 
 /// Long-running discovery of phones on their Quick Share receive screen, for
@@ -566,6 +593,15 @@ pub async fn ble_discovery_with_alerts(
                 _ = ctk.cancelled() => break,
                 _ = &mut notified => continue,
                 _ = tokio::time::sleep(Duration::from_secs(1)) => continue,
+            }
+        }
+        if any_phone_connected(&adapter).await {
+            let notified = DISCOVERY_NOTIFY.notified();
+            tokio::pin!(notified);
+            tokio::select! {
+                _ = ctk.cancelled() => break,
+                _ = &mut notified => continue,
+                _ = tokio::time::sleep(DISCOVERY_PAUSE) => continue,
             }
         }
         match scan_all(

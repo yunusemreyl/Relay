@@ -557,17 +557,21 @@ impl RelayWindow {
 
         {
             let stack = main_stack.clone();
+            let tx = cmd_tx.clone();
             recv_tab_btn.connect_toggled(move |btn| {
                 if btn.is_active() {
                     stack.set_visible_child_name("receive");
+                    let _ = tx.send(BackendCmd::StopDiscovery);
                 }
             });
         }
         {
             let stack = main_stack.clone();
+            let tx = cmd_tx.clone();
             send_tab_btn.connect_toggled(move |btn| {
                 if btn.is_active() {
                     stack.set_visible_child_name("send");
+                    let _ = tx.send(BackendCmd::StartDiscovery);
                 }
             });
         }
@@ -945,7 +949,9 @@ impl RelayWindow {
         {
             let st = state.clone();
             let recv_sp = recv_spinner.clone();
+            let mut tick_count: u32 = 0;
             glib::timeout_add_local(std::time::Duration::from_millis(30), move || {
+                tick_count = tick_count.wrapping_add(1);
                 let next = (st.pulse_phase.get() + 0.09) % TAU;
                 st.pulse_phase.set(next);
                 st.scan_spinner.queue_draw();
@@ -953,6 +959,33 @@ impl RelayWindow {
                 for tile in st.tiles.borrow().values() {
                     if tile.is_pulsing.get() {
                         tile.drawing.queue_draw();
+                    }
+                }
+                // Update stage-by-stage elapsed feedback (~2 Hz) so long BLE/Wi-Fi Direct handshakes feel alive
+                if tick_count % 16 == 0 {
+                    let active_transfers: Vec<TransferRecord> = st
+                        .transfers
+                        .borrow()
+                        .values()
+                        .filter(|r| is_transfer_active(&r.state) && r.ack_bytes == 0)
+                        .cloned()
+                        .collect();
+                    for rec in &active_transfers {
+                        if rec.kind == TransferKind::Inbound && st.recv_active_box.is_visible() {
+                            st.recv_progress_bar.pulse();
+                            let secs = rec.started_at.elapsed().as_secs();
+                            let stage = if secs >= 4 {
+                                tr("Starting transfer shortly…", "Aktarım birazdan başlayacak…")
+                            } else {
+                                tr("Connected · Preparing Wi-Fi Direct…", "Cihazla bağlantı kuruldu · Wi-Fi Direct hazırlanıyor…")
+                            };
+                            st.recv_speed_lbl.set_text(&format!("{stage} ({secs}s)"));
+                        }
+                        for tile in st.tiles.borrow().values() {
+                            if tile.key == rec.id || tile.peer_name == rec.peer_name {
+                                apply_transfer_to_tile(tile, rec);
+                            }
+                        }
                     }
                 }
                 glib::ControlFlow::Continue
@@ -1006,12 +1039,14 @@ impl RelayWindow {
         }
         {
             let tx = cmd_tx.clone();
+            let st = state.clone();
             window.connect_show(move |_| {
-                let _ = tx.send(BackendCmd::StartDiscovery);
+                if st.send_tab_btn.is_active() {
+                    let _ = tx.send(BackendCmd::StartDiscovery);
+                }
             });
         }
 
-        let _ = cmd_tx.send(BackendCmd::StartDiscovery);
         state
     }
 
@@ -1929,7 +1964,12 @@ impl RelayWindow {
                 _ => {
                     self.recv_is_finished.set(false);
                     self.recv_cancel_btn.set_visible(true);
-                    self.recv_speed_lbl.set_text(tr("Connecting…", "Bağlanılıyor…"));
+                    self.recv_progress_bar.set_text(Some(tr("Preparing Wi-Fi…", "Wi-Fi hazırlanıyor…")));
+                    self.recv_progress_bar.pulse();
+                    self.recv_speed_lbl.set_text(tr(
+                        "Connected · Preparing Wi-Fi Direct…",
+                        "Cihazla bağlantı kuruldu · Wi-Fi Direct hazırlanıyor…",
+                    ));
                 }
             }
             self.recv_active_icon.queue_draw();
@@ -2270,11 +2310,26 @@ fn apply_transfer_to_tile(tile: &DeviceTileUi, rec: &TransferRecord) {
                 tile.is_active.set(false);
                 tile.is_pulsing.set(true);
                 tile.is_done.set(false);
+                let secs = rec.started_at.elapsed().as_secs();
                 let stage = match rec.kind {
-                    TransferKind::Outbound => tr("Preparing Wi-Fi…", "Wi-Fi hazırlanıyor…"),
-                    TransferKind::Inbound => tr("Receiving", "Alınıyor"),
+                    TransferKind::Outbound => {
+                        if secs >= 6 {
+                            tr("Starting transfer shortly…", "Aktarım başlamak üzere…")
+                        } else if secs >= 2 {
+                            tr("Joining Wi-Fi Direct…", "Wi-Fi Direct bağlanıyor…")
+                        } else {
+                            tr("Preparing Wi-Fi…", "Wi-Fi Direct hazırlanıyor…")
+                        }
+                    }
+                    TransferKind::Inbound => {
+                        tr("Joining Wi-Fi Direct…", "Wi-Fi Direct bağlanıyor…")
+                    }
                 };
-                tile.status_label.set_text(stage);
+                if secs > 0 {
+                    tile.status_label.set_text(&format!("{stage} ({secs}s)"));
+                } else {
+                    tile.status_label.set_text(stage);
+                }
                 tile.status_label.add_css_class("active");
             } else {
                 let frac = if rec.total_bytes > 0 {
@@ -2300,6 +2355,20 @@ fn apply_transfer_to_tile(tile: &DeviceTileUi, rec: &TransferRecord) {
                 tile.status_label.set_text(&txt);
                 tile.status_label.add_css_class("active");
             }
+        }
+        TransferState::SentUkeyClientInit
+        | TransferState::SentUkeyServerInit
+        | TransferState::SentUkeyClientFinish
+        | TransferState::SentPairedKeyEncryption
+        | TransferState::SentPairedKeyResult
+        | TransferState::ReceivedPairedKeyResult
+        | TransferState::SentConnectionResponse => {
+            tile.is_active.set(false);
+            tile.is_pulsing.set(true);
+            tile.is_done.set(false);
+            tile.status_label
+                .set_text(tr("Securing connection…", "Güvenli bağlantı kuruluyor…"));
+            tile.status_label.add_css_class("active");
         }
         TransferState::SentIntroduction | TransferState::WaitingForUserConsent => {
             tile.is_active.set(false);

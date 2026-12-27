@@ -1289,6 +1289,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin + WifiUpgradable> OutboundRequest<S> {
                             let skip_reason = if failed_lan == Some((ip, port)) {
                                 Some("already tried this endpoint")
                             } else if self.socket.is_low_bandwidth()
+                                && !crate::get_prefer_lan_bwu()
+                            {
+                                Some("direct Wi-Fi preferred (skipping LAN)")
+                            } else if self.socket.is_low_bandwidth()
                                 && crate::utils::local_ipv4().is_none()
                             {
                                 Some("no local IPv4 network")
