@@ -2061,7 +2061,7 @@ impl InboundRequest<crate::hdl::MigratableStream> {
             None,
         ))
         .await?;
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(25);
+        let mut deadline = tokio::time::Instant::now() + Duration::from_secs(8);
         let mut peer_last_write = false;
         let mut peer_safe_to_close = false;
         while !(peer_last_write && peer_safe_to_close) {
@@ -2077,7 +2077,9 @@ impl InboundRequest<crate::hdl::MigratableStream> {
                     break;
                 }
                 Err(_) => {
-                    warn!("BWU drain: deadline reached; proceeding with the swap");
+                    warn!(
+                        "BWU drain: deadline reached (last_write={peer_last_write}, safe_to_close={peer_safe_to_close}); proceeding with the swap"
+                    );
                     break;
                 }
             };
@@ -2092,7 +2094,7 @@ impl InboundRequest<crate::hdl::MigratableStream> {
                         .map(|b| b.event_type());
                     match event {
                         Some(EventType::LastWriteToPriorChannel) => {
-                            debug!("BWU drain: peer LAST_WRITE → sending SAFE_TO_CLOSE");
+                            info!("BWU drain: peer LAST_WRITE → sending SAFE_TO_CLOSE");
                             peer_last_write = true;
                             let _ = self
                                 .encrypt_and_send(&Self::bwu_frame(
@@ -2101,9 +2103,16 @@ impl InboundRequest<crate::hdl::MigratableStream> {
                                     None,
                                 ))
                                 .await;
+                            // Once the peer sent LAST_WRITE, cap the remaining wait for
+                            // SAFE_TO_CLOSE so we never stall if the peer already swapped.
+                            let short_deadline =
+                                tokio::time::Instant::now() + Duration::from_millis(1500);
+                            if short_deadline < deadline {
+                                deadline = short_deadline;
+                            }
                         }
                         Some(EventType::SafeToClosePriorChannel) => {
-                            debug!("BWU drain: peer SAFE_TO_CLOSE");
+                            info!("BWU drain: peer SAFE_TO_CLOSE");
                             peer_safe_to_close = true;
                         }
                         other => debug!("BWU drain: event {other:?}"),
@@ -2452,11 +2461,33 @@ impl InboundRequest<crate::hdl::MigratableStream> {
         info!(
             "BWU: phone hosts {medium:?} '{ssid}' (gateway {gateway}:{port}, freq {freq} MHz, unencrypted={offer_disables_enc}); joining"
         );
-        let guard = match crate::hdl::join_wifi(&ssid, &password, freq).await {
-            Ok(g) => g,
-            Err(e) => {
-                warn!("BWU: couldn't join phone's '{ssid}' ({e}); falling back to local hotspot");
-                return Ok(false);
+        // Keep draining BLE frames while NetworkManager joins the phone's Wi-Fi Direct
+        // AP so the BLE receive buffer never backs up and drain_prior_channel finishes
+        // immediately after TCP connects.
+        let join_fut = crate::hdl::join_wifi(&ssid, &password, freq);
+        tokio::pin!(join_fut);
+        let guard = loop {
+            tokio::select! {
+                res = &mut join_fut => match res {
+                    Ok(g) => break g,
+                    Err(e) => {
+                        warn!("BWU: couldn't join phone's '{ssid}' ({e}); falling back to local hotspot");
+                        return Ok(false);
+                    }
+                },
+                frame = self.read_encrypted_offline_frame() => {
+                    match frame {
+                        Ok(offline) => {
+                            if let Err(e) = self.process_offline_frame(offline).await {
+                                return Err(e);
+                            }
+                        }
+                        Err(e) => {
+                            warn!("BWU: BLE channel ended while joining '{ssid}' ({e})");
+                            return Err(e);
+                        }
+                    }
+                }
             }
         };
         let gw: std::net::Ipv4Addr = match gateway.parse() {
@@ -2498,8 +2529,16 @@ impl InboundRequest<crate::hdl::MigratableStream> {
         );
         send_frame_on(&mut tcp, &intro.encode_to_vec()).await?;
         if wants_ack {
-            let _ = tokio::time::timeout(Duration::from_millis(800), read_frame_from(&mut tcp))
-                .await;
+            match tokio::time::timeout(Duration::from_millis(1200), read_frame_from(&mut tcp)).await {
+                Ok(Ok(_)) => info!("BWU: received ClientIntroductionAck over TCP"),
+                Ok(Err(e)) => {
+                    warn!("BWU: TCP closed before ClientIntroductionAck ({e}); staying on BLE");
+                    return Ok(false);
+                }
+                Err(_) => {
+                    warn!("BWU: timed out waiting for ClientIntroductionAck");
+                }
+            }
         }
 
         // Drain the BLE channel while it's still encrypted, then close & swap.

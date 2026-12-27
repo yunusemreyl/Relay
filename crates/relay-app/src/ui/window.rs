@@ -928,7 +928,19 @@ impl RelayWindow {
             let st = state.clone();
             state.recv_cancel_btn.connect_clicked(move |_| {
                 if let Some(tid) = st.active_inbound_id.borrow().clone() {
-                    let _ = st.cmd_tx.send(BackendCmd::CancelTransfer(tid));
+                    let _ = st.cmd_tx.send(BackendCmd::CancelTransfer(tid.clone()));
+                    if let Some(rec) = st.transfers.borrow_mut().get_mut(&tid) {
+                        rec.state = TransferState::Cancelled;
+                        rec.finished_at = Some(Instant::now());
+                    }
+                    st.recv_is_finished.set(false);
+                    st.recv_cancel_btn.set_visible(false);
+                    st.recv_speed_lbl.set_text(tr("Cancelled", "İptal edildi"));
+                    let st2 = st.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
+                        st2.recv_active_box.set_visible(false);
+                        st2.recv_idle_box.set_visible(true);
+                    });
                 }
             });
         }
@@ -1092,8 +1104,9 @@ impl RelayWindow {
     }
 
     pub fn accept_transfer(&self, id: &str) {
-        if let Some(dlg) = self.active_consent_dialogs.borrow_mut().remove(id) {
-            dlg.close();
+        let dlg = self.active_consent_dialogs.borrow_mut().remove(id);
+        if let Some(dlg) = dlg {
+            dlg.force_close();
         }
         if let Some(app) = self.window.application() {
             app.withdraw_notification(&format!("relay-consent-{id}"));
@@ -1102,8 +1115,9 @@ impl RelayWindow {
     }
 
     pub fn decline_transfer(&self, id: &str) {
-        if let Some(dlg) = self.active_consent_dialogs.borrow_mut().remove(id) {
-            dlg.close();
+        let dlg = self.active_consent_dialogs.borrow_mut().remove(id);
+        if let Some(dlg) = dlg {
+            dlg.force_close();
         }
         if let Some(app) = self.window.application() {
             app.withdraw_notification(&format!("relay-consent-{id}"));
@@ -1719,8 +1733,9 @@ impl RelayWindow {
         }
 
         if !matches!(state, TransferState::WaitingForUserConsent) {
-            if let Some(dlg) = self.active_consent_dialogs.borrow_mut().remove(&id) {
-                dlg.close();
+            let dlg = self.active_consent_dialogs.borrow_mut().remove(&id);
+            if let Some(dlg) = dlg {
+                dlg.force_close();
             }
         }
 
@@ -1948,6 +1963,12 @@ impl RelayWindow {
                     self.recv_is_finished.set(false);
                     self.recv_cancel_btn.set_visible(false);
                     self.recv_speed_lbl.set_text(tr("Disconnected", "Bağlantı kesildi"));
+                    self.show_toast(tr("Transfer failed — disconnected", "Aktarım başarısız — bağlantı kesildi"));
+                    let st = self.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(2400), move || {
+                        st.recv_active_box.set_visible(false);
+                        st.recv_idle_box.set_visible(true);
+                    });
                 }
                 _ => {
                     self.recv_is_finished.set(false);
@@ -1961,6 +1982,26 @@ impl RelayWindow {
                 }
             }
             self.recv_active_icon.queue_draw();
+        }
+
+        if updated_rec.kind == TransferKind::Outbound {
+            match updated_rec.state {
+                TransferState::Disconnected => {
+                    self.show_toast(&format!(
+                        "{}: {}",
+                        updated_rec.peer_name,
+                        tr("Transfer failed — disconnected", "Aktarım başarısız — bağlantı kesildi")
+                    ));
+                }
+                TransferState::Rejected => {
+                    self.show_toast(&format!(
+                        "{}: {}",
+                        updated_rec.peer_name,
+                        tr("Rejected", "Reddedildi")
+                    ));
+                }
+                _ => {}
+            }
         }
 
         if is_new {
@@ -2040,11 +2081,29 @@ impl RelayWindow {
                     let cancel_btn = gtk::Button::from_icon_name("process-stop-symbolic");
                     cancel_btn.add_css_class("flat");
                     cancel_btn.set_tooltip_text(Some(tr("Cancel", "İptal Et")));
-                    let tx = self.cmd_tx.clone();
+                    let st_c = self.clone();
                     let id_c = rec.id.clone();
                     let dlg_c = dialog.clone();
                     cancel_btn.connect_clicked(move |_| {
-                        let _ = tx.send(BackendCmd::CancelTransfer(id_c.clone()));
+                        let _ = st_c.cmd_tx.send(BackendCmd::CancelTransfer(id_c.clone()));
+                        let updated = {
+                            let mut map = st_c.transfers.borrow_mut();
+                            if let Some(r) = map.get_mut(&id_c) {
+                                r.state = TransferState::Cancelled;
+                                r.finished_at = Some(Instant::now());
+                                r.tile_dismissed = true;
+                                Some(r.clone())
+                            } else {
+                                None
+                            }
+                        };
+                        if let Some(rec_u) = updated {
+                            for tile in st_c.tiles.borrow().values() {
+                                if tile.key == rec_u.id || tile.peer_name == rec_u.peer_name {
+                                    reset_tile_to_idle(tile);
+                                }
+                            }
+                        }
                         dlg_c.close();
                     });
                     top.append(&cancel_btn);
@@ -2207,7 +2266,9 @@ impl RelayWindow {
             app.send_notification(Some(&notif_id), &notif);
         }
         dialog.connect_response(None, move |_, resp| {
-            dialogs_ref.borrow_mut().remove(&tid);
+            if dialogs_ref.borrow_mut().remove(&tid).is_none() {
+                return;
+            }
             if let Some(ref app) = app_for_withdraw {
                 app.withdraw_notification(&notif_id);
             }
