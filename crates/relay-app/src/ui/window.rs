@@ -117,21 +117,8 @@ impl RelayWindow {
             .hide_on_close(config.keep_running_in_background)
             .build();
 
-        // Seamless flat headerbar with minimalist Relay emblem
+        // Native system headerbar
         let header = adw::HeaderBar::new();
-        header.add_css_class("flat");
-        header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
-
-        let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        brand_box.set_valign(gtk::Align::Center);
-        brand_box.set_margin_start(6);
-        let brand_icon = gtk::Image::from_icon_name("io.github.yunus.Relay");
-        brand_icon.set_pixel_size(20);
-        let brand_lbl = gtk::Label::new(Some("Relay"));
-        brand_lbl.add_css_class("relay-header-brand");
-        brand_box.append(&brand_icon);
-        brand_box.append(&brand_lbl);
-        header.pack_start(&brand_box);
 
         // Main scrollable canvas
         let toast_overlay = adw::ToastOverlay::new();
@@ -581,6 +568,7 @@ impl RelayWindow {
         toast_overlay.set_child(Some(&scrolled));
 
         let toolbar_view = adw::ToolbarView::new();
+        toolbar_view.set_top_bar_style(adw::ToolbarStyle::Raised);
         toolbar_view.add_top_bar(&header);
         toolbar_view.set_content(Some(&toast_overlay));
         window.set_content(Some(&toolbar_view));
