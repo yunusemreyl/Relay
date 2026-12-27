@@ -106,8 +106,8 @@ pub fn show_preferences_dialog(
             "Doğrudan Wi-Fi Direct / Hotspot Önceliği",
         ))
         .subtitle(tr(
-            "Connect immediately without declining the phone's Wi-Fi Direct/Hotspot offer (fastest)",
-            "Telefonun Wi-Fi Direct/Hotspot teklifini reddetmeden anında bağlan (en yüksek hız)",
+            "Use fast LAN when reachable, and accept Wi-Fi Direct/Hotspot immediately without retrying",
+            "Ulaşılabiliyorsa hızlı LAN kullan, Wi-Fi Direct/Hotspot teklifini beklemeden anında kabul et",
         ))
         .active(current.prefer_direct_wifi)
         .build();

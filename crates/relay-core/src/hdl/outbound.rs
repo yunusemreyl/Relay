@@ -96,6 +96,40 @@ impl WifiUpgradable for TcpStream {
     }
 }
 
+/// Cancel-safe `[u32 len][frame]` reader for `OutboundRequest::handle`.
+async fn read_frame_resumable<S: AsyncRead + Unpin>(
+    socket: &mut S,
+    rx_buf: &mut Vec<u8>,
+) -> Result<Vec<u8>, anyhow::Error> {
+    use tokio::io::AsyncReadExt;
+    loop {
+        let have = rx_buf.len();
+        let want = if have < 4 {
+            4
+        } else {
+            let len = u32::from_be_bytes(rx_buf[..4].try_into()?) as usize;
+            if len > SANE_FRAME_LENGTH as usize {
+                error!("Message length too big");
+                return Err(anyhow!("bad frame length {len}"));
+            }
+            if have == 4 + len {
+                let mut frame = std::mem::take(rx_buf);
+                frame.drain(..4);
+                return Ok(frame);
+            }
+            4 + len
+        };
+
+        let n = (&mut *socket)
+            .take((want - have) as u64)
+            .read_buf(rx_buf)
+            .await?;
+        if n == 0 {
+            return Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof).into());
+        }
+    }
+}
+
 /// Read one plaintext `[u32 len][frame]` message (the new TCP channel during a
 /// bandwidth upgrade, before encryption resumes).
 async fn read_plain_frame<R: tokio::io::AsyncRead + Unpin>(
@@ -131,7 +165,7 @@ const BLE_SEND_MAX_BYTES: i64 = 1024 * 1024;
 /// Payloads above this trigger a Wi-Fi bandwidth upgrade instead of staying on
 /// slow Bluetooth, while still allowing <= 1 MiB payloads to fall back if
 /// Wi-Fi upgrade fails.
-const BLE_UPGRADE_THRESHOLD_BYTES: i64 = 128 * 1024;
+const BLE_UPGRADE_THRESHOLD_BYTES: i64 = 256 * 1024;
 /// How long to wait, after consent, for the phone (advertiser) to offer a Wi-Fi
 /// upgrade path before falling back to sending over BLE. When it comes, the
 /// offer arrives within a few hundred ms, so this only bounds the give-up time.
@@ -141,13 +175,14 @@ const BWU_OFFER_TIMEOUT: Duration = Duration::from_secs(6);
 /// on `UPGRADE_FAILURE`, or retries after a short backoff).
 const BWU_RETRY_WAIT: Duration = Duration::from_secs(15);
 /// Connect timeout for a `WIFI_LAN` upgrade offer on a matching local subnet:
-/// real LAN connects in <100 ms, while 1.5 s covers ARP + phone Wi-Fi wakeup
-/// without stalling when two separate routers reuse e.g. `192.168.1.0/24`.
-const BWU_LAN_SAME_SUBNET_TIMEOUT: Duration = Duration::from_millis(1500);
+/// real LAN connects in <50 ms, while 800 ms covers ARP + phone Wi-Fi wakeup
+/// without stalling on client-isolated networks (e.g. GSBWiFi) or colliding
+/// private subnets.
+const BWU_LAN_SAME_SUBNET_TIMEOUT: Duration = Duration::from_millis(800);
 /// Shorter connect timeout when a `WIFI_LAN` offer's IP is outside our local
 /// subnets: still allows routed VLANs (<50 ms) while failing fast when the
 /// phone is on a completely different Wi-Fi network.
-const BWU_LAN_OFF_SUBNET_TIMEOUT: Duration = Duration::from_millis(800);
+const BWU_LAN_OFF_SUBNET_TIMEOUT: Duration = Duration::from_millis(500);
 /// Cap `UPGRADE_FAILURE` fallback rounds in one negotiation so a looping peer
 /// cannot keep us spinning indefinitely.
 const BWU_MAX_FALLBACKS: u8 = 4;
@@ -219,6 +254,8 @@ pub struct OutboundRequest<S = TcpStream> {
     last_progress_emit: Option<tokio::time::Instant>,
     crypto: crate::utils::CachedCrypto,
     tx_buf: Vec<u8>,
+    /// Resumable read buffer for cancel-safe frame reading in `handle()`.
+    rx_buf: Vec<u8>,
 }
 
 #[allow(private_bounds)]
@@ -274,6 +311,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin + WifiUpgradable> OutboundRequest<S> {
             last_progress_emit: None,
             crypto: crate::utils::CachedCrypto::default(),
             tx_buf: Vec::with_capacity(72 * 1024),
+            rx_buf: Vec::new(),
         }
     }
 
@@ -284,9 +322,6 @@ impl<S: AsyncRead + AsyncWrite + Unpin + WifiUpgradable> OutboundRequest<S> {
     }
 
     pub async fn handle(&mut self) -> Result<(), anyhow::Error> {
-        // Buffer for the 4-byte length
-        let mut length_buf = [0u8; 4];
-
         tokio::select! {
             i = self.receiver.recv() => {
                 match i {
@@ -312,32 +347,24 @@ impl<S: AsyncRead + AsyncWrite + Unpin + WifiUpgradable> OutboundRequest<S> {
                             }
                         }
                     }
-                    Err(e) => {
-                        error!("inbound: channel error: {}", e);
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                        warn!("outbound: channel lagged by {n} messages");
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => {
+                        return Err(anyhow!("outbound: channel closed"));
                     }
                 }
             },
-            h = stream_read_exact(&mut self.socket, &mut length_buf) => {
-                h?;
-
-                self._handle(length_buf).await?
+            frame = read_frame_resumable(&mut self.socket, &mut self.rx_buf) => {
+                let frame_data = frame?;
+                self._handle_frame(frame_data).await?;
             }
         }
 
         Ok(())
     }
 
-    pub async fn _handle(&mut self, length_buf: [u8; 4]) -> Result<(), anyhow::Error> {
-        let msg_length = u32::from_be_bytes(length_buf) as usize;
-        // Ensure the message length is not unreasonably big to avoid allocation attacks
-        if msg_length > SANE_FRAME_LENGTH as usize {
-            error!("Message length too big");
-            return Err(anyhow!("value"));
-        }
-
-        // Allocate buffer for the actual message and read it
-        let mut frame_data = vec![0u8; msg_length];
-        stream_read_exact(&mut self.socket, &mut frame_data).await?;
+    pub async fn _handle_frame(&mut self, frame_data: Vec<u8>) -> Result<(), anyhow::Error> {
 
         let current_state = &self.state;
         // Now determine what will be the request type based on current state
@@ -1261,10 +1288,6 @@ impl<S: AsyncRead + AsyncWrite + Unpin + WifiUpgradable> OutboundRequest<S> {
 
                             let skip_reason = if failed_lan == Some((ip, port)) {
                                 Some("already tried this endpoint")
-                            } else if self.socket.is_low_bandwidth()
-                                && !crate::get_prefer_lan_bwu()
-                            {
-                                Some("direct Wi-Fi preferred (skipping LAN)")
                             } else if self.socket.is_low_bandwidth()
                                 && crate::utils::local_ipv4().is_none()
                             {
@@ -2643,5 +2666,31 @@ mod tests {
                 5745,
             ))
         );
+    }
+
+    #[tokio::test]
+    async fn outbound_read_frame_resumable_survives_cancellation() {
+        use tokio::io::AsyncWriteExt;
+        let (mut tx, mut rx) = tokio::io::duplex(64);
+        let payload = b"hello-relay-frame";
+        let mut wire = Vec::new();
+        wire.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        wire.extend_from_slice(payload);
+
+        // Send only first 2 bytes of length header, cancel read, then send rest.
+        tx.write_all(&wire[..2]).await.unwrap();
+        let mut buf = Vec::new();
+        let timed_out = tokio::time::timeout(
+            Duration::from_millis(20),
+            read_frame_resumable(&mut rx, &mut buf),
+        )
+        .await;
+        assert!(timed_out.is_err());
+        assert_eq!(buf.len(), 2);
+
+        tx.write_all(&wire[2..]).await.unwrap();
+        let got = read_frame_resumable(&mut rx, &mut buf).await.unwrap();
+        assert_eq!(got, payload);
+        assert!(buf.is_empty());
     }
 }

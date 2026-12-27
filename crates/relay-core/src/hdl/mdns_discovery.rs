@@ -53,6 +53,7 @@ impl MDnsDiscovery {
             tokio::select! {
                 _ = ctk.cancelled() => {
                     info!("MDnsDiscovery: tracker cancelled, breaking");
+                    let _ = self.daemon.shutdown();
                     break;
                 }
                 Some((fullname, ei)) = probe_rx.recv() => {
@@ -104,7 +105,7 @@ impl MDnsDiscovery {
                                             });
                                         }
                                         let deadline = tokio::time::Instant::now()
-                                            + std::time::Duration::from_millis(1200);
+                                            + std::time::Duration::from_millis(600);
                                         let mut winner = None;
                                         while let Ok(Some(res)) =
                                             tokio::time::timeout_at(deadline, set.join_next()).await

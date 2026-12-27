@@ -1212,7 +1212,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> InboundRequest<S> {
                                 should_emit,
                             )
                             .await;
-                        } else if (chunk.flags() & 1) == 1 {
+                        }
+                        if (chunk.flags() & 1) == 1 {
                             if let Some(mut info) = self.state.transferred_files.remove(&payload_id) {
                                 if let Some(mut writer) = info.writer.take() {
                                     writer.flush()?;

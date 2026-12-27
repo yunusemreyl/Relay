@@ -36,11 +36,16 @@ impl std::fmt::Debug for HotspotGuard {
 
 impl Drop for HotspotGuard {
     fn drop(&mut self) {
-        // Best-effort: `delete` also deactivates an active connection.
-        let _ = std::process::Command::new("nmcli")
-            .args(["connection", "delete", CON_NAME])
-            .output();
-        info!("Hotspot: '{}' torn down", self.ssid);
+        let ssid = self.ssid.clone();
+        // Run blocking nmcli teardown off the Tokio async worker thread.
+        let _ = std::thread::Builder::new()
+            .name("relay-hotspot-teardown".into())
+            .spawn(move || {
+                let _ = std::process::Command::new("nmcli")
+                    .args(["connection", "delete", CON_NAME])
+                    .output();
+                info!("Hotspot: '{ssid}' torn down");
+            });
     }
 }
 
@@ -64,15 +69,22 @@ impl std::fmt::Debug for JoinGuard {
 
 impl Drop for JoinGuard {
     fn drop(&mut self) {
-        let _ = std::process::Command::new("nmcli")
-            .args(["connection", "delete", JOIN_CON_NAME])
-            .output();
-        if let Some(prior) = &self.prior {
-            let _ = std::process::Command::new("nmcli")
-                .args(["connection", "up", prior])
-                .output();
-        }
-        info!("Join: left '{}'", self.ssid);
+        let ssid = self.ssid.clone();
+        let prior = self.prior.clone();
+        // Run blocking nmcli teardown off the Tokio async worker thread.
+        let _ = std::thread::Builder::new()
+            .name("relay-join-teardown".into())
+            .spawn(move || {
+                let _ = std::process::Command::new("nmcli")
+                    .args(["connection", "delete", JOIN_CON_NAME])
+                    .output();
+                if let Some(prior) = prior {
+                    let _ = std::process::Command::new("nmcli")
+                        .args(["connection", "up", &prior])
+                        .output();
+                }
+                info!("Join: left '{ssid}'");
+            });
     }
 }
 
@@ -105,10 +117,13 @@ pub async fn join_wifi(ssid: &str, password: &str, freq: i32) -> Result<JoinGuar
         .ok_or_else(|| anyhow::anyhow!("no Wi-Fi interface"))?;
 
     // Remember the current Wi-Fi connection so it can be restored afterwards.
+    // `nmcli -t` escapes literal `:` in connection names as `\:`.
     let suffix = format!(":{ifname}");
     let prior = active_res.ok().and_then(|out| {
-        out.lines()
-            .find_map(|l| l.strip_suffix(suffix.as_str()).map(str::to_owned))
+        out.lines().find_map(|l| {
+            l.strip_suffix(suffix.as_str())
+                .map(|s| s.replace("\\:", ":"))
+        })
     });
 
     // Create a profile directly instead of `device wifi connect`: the latter

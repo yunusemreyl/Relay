@@ -366,34 +366,7 @@ pub async fn wait_discovery_scan_stopped(timeout: Duration) {
             _ = tokio::time::sleep_until(deadline) => break,
         }
     }
-    tokio::time::sleep(Duration::from_millis(150)).await;
-}
-
-/// Checks if a phone (resolvable private LE address: Random + top two MSB 0b01)
-/// is currently connected to us over LE, bounded so a wedged D-Bus call cannot
-/// stall discovery.
-async fn any_phone_connected(adapter: &Adapter) -> bool {
-    tokio::time::timeout(Duration::from_secs(2), async {
-        let Ok(addrs) = adapter.device_addresses().await else {
-            return false;
-        };
-        for addr in addrs {
-            let Ok(dev) = adapter.device(addr) else {
-                continue;
-            };
-            if !matches!(dev.is_connected().await, Ok(true)) {
-                continue;
-            }
-            if matches!(dev.address_type().await, Ok(AddressType::LeRandom))
-                && addr.0[0] & 0xC0 == 0x40
-            {
-                return true;
-            }
-        }
-        false
-    })
-    .await
-    .unwrap_or(false)
+    tokio::time::sleep(Duration::from_millis(50)).await;
 }
 
 /// Number of active transfers pausing outbound BLE recipient discovery.
@@ -455,9 +428,9 @@ async fn scan_all(
     sender: &Sender<EndpointInfo>,
     ble_alert_tx: Option<&Sender<()>>,
     last_alert: &mut SystemTime,
-) -> Result<(), anyhow::Error> {
+) -> Result<HashSet<String>, anyhow::Error> {
     if discovery_suppressed() {
-        return Ok(());
+        return Ok(HashSet::new());
     }
     let _scan_guard = DiscoveryScanGuard::new();
     if let Err(e) = adapter
@@ -537,11 +510,12 @@ async fn scan_all(
     // Drop the BlueZ discovery stream before `_scan_guard` drops so
     // `wait_discovery_scan_stopped` never wakes while discovery is still open.
     drop(events);
-    Ok(())
+    Ok(seen_in_window)
 }
 
-const DISCOVERY_WINDOW: Duration = Duration::from_secs(2);
-const DISCOVERY_PAUSE: Duration = Duration::from_secs(3);
+const DISCOVERY_WINDOW: Duration = Duration::from_secs(3);
+const DISCOVERY_PAUSE: Duration = Duration::from_millis(600);
+const BLE_STALE_TTL: Duration = Duration::from_secs(12);
 
 /// Long-running discovery of phones on their Quick Share receive screen, for
 /// the *send* side. Duty-cycles a short scan (so the 0xFE2C "nudge" advert the
@@ -576,6 +550,7 @@ pub async fn ble_discovery_with_alerts(
     let _ = adapter.set_powered(true).await;
     info!("{INNER_NAME}: BLE recipient discovery starting");
     let mut last_alert = SystemTime::UNIX_EPOCH;
+    let mut last_seen: HashMap<String, Instant> = HashMap::new();
 
     loop {
         if ctk.is_cancelled() {
@@ -593,16 +568,7 @@ pub async fn ble_discovery_with_alerts(
                 _ = tokio::time::sleep(Duration::from_secs(1)) => continue,
             }
         }
-        if any_phone_connected(&adapter).await {
-            let notified = DISCOVERY_NOTIFY.notified();
-            tokio::pin!(notified);
-            tokio::select! {
-                _ = ctk.cancelled() => break,
-                _ = &mut notified => continue,
-                _ = tokio::time::sleep(DISCOVERY_PAUSE) => continue,
-            }
-        }
-        if let Err(e) = scan_all(
+        match scan_all(
             &adapter,
             DISCOVERY_WINDOW,
             &sender,
@@ -611,7 +577,32 @@ pub async fn ble_discovery_with_alerts(
         )
         .await
         {
-            debug!("{INNER_NAME}: discovery scan failed: {e}");
+            Ok(seen) => {
+                let now = Instant::now();
+                for name in seen {
+                    last_seen.insert(name, now);
+                }
+                if !discovery_suppressed() {
+                    let expired: Vec<String> = last_seen
+                        .iter()
+                        .filter_map(|(name, &ts)| {
+                            (now.duration_since(ts) >= BLE_STALE_TTL).then(|| name.clone())
+                        })
+                        .collect();
+                    for name in expired {
+                        last_seen.remove(&name);
+                        let _ = sender.send(EndpointInfo {
+                            id: format!("ble://{name}"),
+                            name: Some(name),
+                            present: Some(false),
+                            ..Default::default()
+                        });
+                    }
+                }
+            }
+            Err(e) => {
+                debug!("{INNER_NAME}: discovery scan failed: {e}");
+            }
         }
         tokio::select! {
             _ = ctk.cancelled() => break,

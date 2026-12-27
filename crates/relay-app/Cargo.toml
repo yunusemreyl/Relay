@@ -19,6 +19,7 @@ serde_json = "1.0"
 directories = "6.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ksni = "0.2"
 rqs_lib = { path = "../relay-core", features = ["experimental"] }
 
 [package.metadata.deb]
