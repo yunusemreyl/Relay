@@ -71,18 +71,51 @@ impl TcpServer {
                     let sender = self.sender.clone();
                     tokio::spawn(async move {
                         let report_id = i.id.clone();
-                        if let Err(e) = Self::connect_inner(endpoint_id, sender.clone(), cctk, i).await {
-                            error!("{INNER_NAME}: error sending: {}", e);
-                            // Surface the failure -- a click that only dies in the
-                            // log looks like a dead button in the UI.
-                            let _ = sender.send(ChannelMessage {
-                                id: report_id,
-                                msg: channel::Message::Client(MessageClient {
-                                    kind: TransferKind::Outbound,
-                                    state: Some(TransferState::Disconnected),
-                                    metadata: Default::default(),
-                                }),
-                            });
+                        let mut cancel_rx = sender.subscribe();
+                        let cancel_id = report_id.clone();
+                        let wait_cancel = async move {
+                            loop {
+                                match cancel_rx.recv().await {
+                                    Ok(ChannelMessage {
+                                        id,
+                                        msg: channel::Message::Lib {
+                                            action: channel::TransferAction::TransferCancel,
+                                        },
+                                    }) if id == cancel_id => break,
+                                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                                    Err(tokio::sync::broadcast::error::RecvError::Closed) => {
+                                        std::future::pending::<()>().await;
+                                    }
+                                }
+                            }
+                        };
+                        tokio::select! {
+                            _ = wait_cancel => {
+                                info!("{INNER_NAME}: outbound transfer {report_id} cancelled by user");
+                                let _ = sender.send(ChannelMessage {
+                                    id: report_id,
+                                    msg: channel::Message::Client(MessageClient {
+                                        kind: TransferKind::Outbound,
+                                        state: Some(TransferState::Cancelled),
+                                        metadata: Default::default(),
+                                    }),
+                                });
+                            }
+                            res = Self::connect_inner(endpoint_id, sender.clone(), cctk, i) => {
+                                if let Err(e) = res {
+                                    error!("{INNER_NAME}: error sending: {}", e);
+                                    // Surface the failure -- a click that only dies in the
+                                    // log looks like a dead button in the UI.
+                                    let _ = sender.send(ChannelMessage {
+                                        id: report_id,
+                                        msg: channel::Message::Client(MessageClient {
+                                            kind: TransferKind::Outbound,
+                                            state: Some(TransferState::Disconnected),
+                                            metadata: Default::default(),
+                                        }),
+                                    });
+                                }
+                            }
                         }
                     });
                 }
