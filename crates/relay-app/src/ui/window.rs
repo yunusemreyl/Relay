@@ -806,7 +806,7 @@ impl RelayWindow {
                 let about = adw::AboutDialog::builder()
                     .application_name("Relay")
                     .application_icon("io.github.yunus.Relay")
-                    .version("0.1.0")
+                    .version(env!("CARGO_PKG_VERSION"))
                     .developer_name("yunusemreyl")
                     .developers(vec!["yunusemreyl"])
                     .copyright("© 2026 yunusemreyl")

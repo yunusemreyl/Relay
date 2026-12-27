@@ -1,6 +1,6 @@
 [package]
 name = "relay"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2024"
 authors = ["Yunus"]
 description = "Relay — Native GTK4/libadwaita Quick Share client with high-speed BLE + Wi-Fi Direct"
