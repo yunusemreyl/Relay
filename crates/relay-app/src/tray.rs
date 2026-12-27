@@ -40,7 +40,7 @@ impl Tray for RelayTray {
     }
 
     fn icon_name(&self) -> String {
-        "io.github.yunus.Relay".to_string()
+        "io.github.yunus.Relay-symbolic".to_string()
     }
 
     fn title(&self) -> String {
@@ -49,7 +49,7 @@ impl Tray for RelayTray {
 
     fn tool_tip(&self) -> ToolTip {
         ToolTip {
-            icon_name: "io.github.yunus.Relay".to_string(),
+            icon_name: "io.github.yunus.Relay-symbolic".to_string(),
             icon_pixmap: Vec::new(),
             title: "Relay".to_string(),
             description: self.status_text().to_string(),
