@@ -1,0 +1,17 @@
+[Nemo Action]
+Active=true
+Name=Send with Relay
+Name[tr]=Relay ile Gönder
+Name[de]=Mit Relay senden
+Name[fr]=Envoyer avec Relay
+Name[es]=Enviar con Relay
+Name[it]=Invia con Relay
+Name[pt]=Enviar com Relay
+Name[ru]=Отправить через Relay
+Comment=Send selected files with Relay
+Comment[tr]=Seçili dosyaları Relay ile gönder
+Exec=/usr/local/bin/relay %F
+Icon-Name=io.github.yunus.Relay
+Selection=notnone
+Extensions=nodirs;
+Quote=double

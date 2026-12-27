@@ -74,8 +74,10 @@ pub struct RelayWindow {
     tiles: Rc<RefCell<HashMap<String, DeviceTileUi>>>,
     active_consent_dialogs: Rc<RefCell<HashMap<String, adw::AlertDialog>>>,
     toast_overlay: adw::ToastOverlay,
-    vis_dropdown: gtk::DropDown,
-    vis_temp_check: gtk::CheckButton,
+    vis_everyone_btn: gtk::ToggleButton,
+    vis_temp_btn: gtk::ToggleButton,
+    vis_hidden_btn: gtk::ToggleButton,
+    vis_status_lbl: gtk::Label,
     updating_vis_ui: Rc<RefCell<bool>>,
     scan_spinner: gtk::DrawingArea,
     recv_tab_btn: gtk::ToggleButton,
@@ -127,94 +129,29 @@ impl RelayWindow {
             .vexpand(true)
             .build();
         let clamp = adw::Clamp::builder()
-            .maximum_size(580)
-            .margin_top(6)
-            .margin_bottom(22)
-            .margin_start(22)
-            .margin_end(22)
+            .maximum_size(560)
+            .margin_top(14)
+            .margin_bottom(20)
+            .margin_start(20)
+            .margin_end(20)
             .build();
 
-        let outer_box = gtk::Box::new(gtk::Orientation::Vertical, 16);
+        let outer_box = gtk::Box::new(gtk::Orientation::Vertical, 14);
 
-        // --- 1. Hero Header Row (Device Name + Inline Visibility + History & Menu) ---
-        let hero_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        hero_row.set_valign(gtk::Align::Center);
-
-        let hero_left = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        hero_left.set_hexpand(true);
-
-        let title_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        title_row.set_valign(gtk::Align::Center);
-
-        let hero_title = gtk::Label::new(Some(&config.device_name));
-        hero_title.set_halign(gtk::Align::Start);
-        hero_title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        hero_title.add_css_class("device-hero-title");
-        title_row.append(&hero_title);
-
-        let rename_btn = gtk::Button::from_icon_name("document-edit-symbolic");
-        rename_btn.add_css_class("flat");
-        rename_btn.add_css_class("circular");
-        rename_btn.add_css_class("hero-edit-btn");
-        rename_btn.set_tooltip_text(Some(tr("Rename Device", "Cihaz Adını Değiştir")));
-        title_row.append(&rename_btn);
-
-        hero_left.append(&title_row);
-
-        let vis_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        vis_row.set_valign(gtk::Align::Center);
-
-        let status_dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        status_dot.set_size_request(8, 8);
-        status_dot.set_valign(gtk::Align::Center);
-        status_dot.add_css_class("status-dot");
-        status_dot.add_css_class(match config.visibility {
-            1 => "hidden",
-            2 => "temp",
-            _ => "visible",
-        });
-        vis_row.append(&status_dot);
-
-        let vis_prefix = gtk::Label::new(Some(tr("Who can share:", "Kimler paylaşabilir:")));
-        vis_prefix.add_css_class("vis-caption");
-        vis_row.append(&vis_prefix);
-
-        let vis_strings = gtk::StringList::new(&[
-            tr("Everyone", "Herkes"),
-            tr("Hidden", "Gizli"),
-        ]);
-        let vis_dropdown = gtk::DropDown::new(Some(vis_strings), gtk::Expression::NONE);
-        vis_dropdown.add_css_class("vis-dropdown");
-        vis_dropdown.set_selected(if config.visibility == 1 { 1 } else { 0 });
-        vis_row.append(&vis_dropdown);
-
-        let vis_temp_check = gtk::CheckButton::with_label(tr("Only 60 s", "Sadece 60 sn"));
-        vis_temp_check.add_css_class("vis-temp-check");
-        vis_temp_check.set_active(config.visibility == 2);
-        vis_row.append(&vis_temp_check);
-
-        hero_left.append(&vis_row);
-        hero_row.append(&hero_left);
-
-        let hero_right = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        hero_right.set_valign(gtk::Align::Start);
-
+        // --- HeaderBar Actions (Native GNOME HIG) ---
         let history_btn = gtk::Button::new();
         history_btn.add_css_class("flat");
-        history_btn.add_css_class("history-btn");
         history_btn.set_tooltip_text(Some(tr("Transfer History", "Dosya Geçmişi")));
         let history_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         history_box.append(&gtk::Image::from_icon_name("document-open-recent-symbolic"));
-        history_box.append(&gtk::Label::new(Some(tr("Transfer History", "Dosya Geçmişi"))));
+        history_box.append(&gtk::Label::new(Some(tr("History", "Geçmiş"))));
         history_btn.set_child(Some(&history_box));
-        hero_right.append(&history_btn);
+        header.pack_start(&history_btn);
 
         let menu_btn = gtk::MenuButton::builder()
-            .icon_name("view-more-symbolic")
+            .icon_name("open-menu-symbolic")
             .tooltip_text(tr("Menu", "Menü"))
             .build();
-        menu_btn.add_css_class("flat");
-        menu_btn.add_css_class("circular");
 
         let popover = gtk::Popover::new();
         let pop_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
@@ -259,9 +196,79 @@ impl RelayWindow {
         pop_box.append(&pop_about);
         popover.set_child(Some(&pop_box));
         menu_btn.set_popover(Some(&popover));
+        header.pack_end(&menu_btn);
 
-        hero_right.append(&menu_btn);
-        hero_row.append(&hero_right);
+        // --- 1. Clean Hero Strip (Device Identity + 3-Way Visibility Pill) ---
+        let hero_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        hero_row.set_valign(gtk::Align::Center);
+
+        let hero_left = gtk::Box::new(gtk::Orientation::Vertical, 3);
+        hero_left.set_hexpand(true);
+
+        let title_row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        title_row.set_valign(gtk::Align::Center);
+
+        let hero_title = gtk::Label::new(Some(&config.device_name));
+        hero_title.set_halign(gtk::Align::Start);
+        hero_title.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        hero_title.add_css_class("device-hero-title");
+        title_row.append(&hero_title);
+
+        let rename_btn = gtk::Button::from_icon_name("document-edit-symbolic");
+        rename_btn.add_css_class("flat");
+        rename_btn.add_css_class("circular");
+        rename_btn.add_css_class("hero-edit-btn");
+        rename_btn.set_tooltip_text(Some(tr("Rename Device", "Cihaz Adını Değiştir")));
+        title_row.append(&rename_btn);
+        hero_left.append(&title_row);
+
+        let vis_status_row = gtk::Box::new(gtk::Orientation::Horizontal, 7);
+        vis_status_row.set_valign(gtk::Align::Center);
+
+        let status_dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        status_dot.set_size_request(8, 8);
+        status_dot.set_valign(gtk::Align::Center);
+        status_dot.add_css_class("status-dot");
+        status_dot.add_css_class(match config.visibility {
+            1 => "hidden",
+            2 => "temp",
+            _ => "visible",
+        });
+        vis_status_row.append(&status_dot);
+
+        let vis_status_lbl = gtk::Label::new(Some(match config.visibility {
+            1 => tr("Receiving: Off (Hidden)", "Alıma Kapalı (Gizli)"),
+            2 => tr("Receiving: 60 s", "Alıma Açık (60 sn)"),
+            _ => tr("Receiving: On (Everyone)", "Alıma Açık (Herkes)"),
+        }));
+        vis_status_lbl.add_css_class("vis-caption");
+        vis_status_row.append(&vis_status_lbl);
+        hero_left.append(&vis_status_row);
+        hero_row.append(&hero_left);
+
+        // Tactile 3-way segmented visibility switcher
+        let vis_seg = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        vis_seg.add_css_class("vis-seg");
+        vis_seg.set_valign(gtk::Align::Center);
+
+        let vis_everyone_btn = gtk::ToggleButton::with_label(tr("Everyone", "Herkes"));
+        vis_everyone_btn.add_css_class("vis-seg-btn");
+        vis_everyone_btn.set_active(config.visibility == 0);
+
+        let vis_temp_btn = gtk::ToggleButton::with_label(tr("60 s", "60 sn"));
+        vis_temp_btn.add_css_class("vis-seg-btn");
+        vis_temp_btn.set_group(Some(&vis_everyone_btn));
+        vis_temp_btn.set_active(config.visibility == 2);
+
+        let vis_hidden_btn = gtk::ToggleButton::with_label(tr("Hidden", "Gizli"));
+        vis_hidden_btn.add_css_class("vis-seg-btn");
+        vis_hidden_btn.set_group(Some(&vis_everyone_btn));
+        vis_hidden_btn.set_active(config.visibility == 1);
+
+        vis_seg.append(&vis_everyone_btn);
+        vis_seg.append(&vis_temp_btn);
+        vis_seg.append(&vis_hidden_btn);
+        hero_row.append(&vis_seg);
         outer_box.append(&hero_row);
 
         // --- 2. Central Rounded Card ---
@@ -414,32 +421,51 @@ impl RelayWindow {
         recv_idle_box.set_valign(gtk::Align::Center);
 
         let recv_spinner = gtk::DrawingArea::new();
-        recv_spinner.set_content_width(72);
-        recv_spinner.set_content_height(72);
+        recv_spinner.set_content_width(92);
+        recv_spinner.set_content_height(92);
         recv_spinner.set_halign(gtk::Align::Center);
         recv_idle_box.append(&recv_spinner);
 
-        let recv_title = gtk::Label::new(Some(tr("Ready to Receive", "Eşleşme İçin Bekleniyor")));
-        recv_title.add_css_class("title-3");
+        let recv_title = gtk::Label::new(Some(tr("Ready to Receive", "Alıma Hazır")));
+        recv_title.add_css_class("title-2");
+        recv_title.set_margin_top(4);
         recv_idle_box.append(&recv_title);
 
         let recv_sub = gtk::Label::new(Some(tr(
-            "Waiting for incoming transfers. Make sure your device is visible above.",
-            "Gelen aktarımlar bekleniyor. Yukarıdan cihazınızın görünür olduğundan emin olun.",
+            "Select this computer in Quick Share on your phone",
+            "Telefonunuzda Quick Share ile bu bilgisayarı seçin",
         )));
         recv_sub.add_css_class("dim-label");
         recv_sub.set_wrap(true);
         recv_sub.set_justify(gtk::Justification::Center);
         recv_idle_box.append(&recv_sub);
 
-        let recv_status_lbl = gtk::Label::new(Some(tr(
-            "Listening via BLE & Wi-Fi…",
-            "BLE ve Wi-Fi üzerinden dinleniyor…",
-        )));
-        recv_status_lbl.add_css_class("caption");
-        recv_status_lbl.add_css_class("dim-label");
-        recv_status_lbl.set_margin_top(4);
-        recv_idle_box.append(&recv_status_lbl);
+        let recv_chips_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        recv_chips_row.set_halign(gtk::Align::Center);
+        recv_chips_row.set_margin_top(10);
+
+        let ble_chip = gtk::Label::new(Some("BLE · 5 GHz Wi-Fi Direct"));
+        ble_chip.add_css_class("recv-chip");
+        recv_chips_row.append(&ble_chip);
+
+        let folder_chip_btn = gtk::Button::new();
+        folder_chip_btn.add_css_class("flat");
+        folder_chip_btn.add_css_class("folder-chip");
+        let fc_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let fc_icon = gtk::Image::from_icon_name("folder-download-symbolic");
+        fc_icon.set_pixel_size(14);
+        let folder_name = config
+            .download_dir
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| tr("Open Folder", "Klasörü Aç").to_string());
+        fc_box.append(&fc_icon);
+        fc_box.append(&gtk::Label::new(Some(&folder_name)));
+        folder_chip_btn.set_child(Some(&fc_box));
+        folder_chip_btn.set_tooltip_text(Some(tr("Open Folder", "Klasörü Aç")));
+        recv_chips_row.append(&folder_chip_btn);
+
+        recv_idle_box.append(&recv_chips_row);
 
         let recv_hidden_banner = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         recv_hidden_banner.add_css_class("hidden-banner");
@@ -515,12 +541,11 @@ impl RelayWindow {
         let recv_tab_btn = gtk::ToggleButton::new();
         recv_tab_btn.add_css_class("mode-pill-btn");
         recv_tab_btn.set_active(true);
-        let recv_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
+        let recv_tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 7);
         recv_tab_box.set_halign(gtk::Align::Center);
         let recv_tab_icon = gtk::Image::from_icon_name("folder-download-symbolic");
-        recv_tab_icon.set_pixel_size(18);
+        recv_tab_icon.set_pixel_size(16);
         let recv_tab_lbl = gtk::Label::new(Some(tr("Receive Files", "Dosya Al")));
-        recv_tab_lbl.add_css_class("caption");
         recv_tab_box.append(&recv_tab_icon);
         recv_tab_box.append(&recv_tab_lbl);
         recv_tab_btn.set_child(Some(&recv_tab_box));
@@ -528,12 +553,11 @@ impl RelayWindow {
         let send_tab_btn = gtk::ToggleButton::new();
         send_tab_btn.add_css_class("mode-pill-btn");
         send_tab_btn.set_group(Some(&recv_tab_btn));
-        let send_tab_box = gtk::Box::new(gtk::Orientation::Vertical, 3);
+        let send_tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 7);
         send_tab_box.set_halign(gtk::Align::Center);
         let send_tab_icon = gtk::Image::from_icon_name("document-send-symbolic");
-        send_tab_icon.set_pixel_size(18);
+        send_tab_icon.set_pixel_size(16);
         let send_tab_lbl = gtk::Label::new(Some(tr("Send Files", "Dosya Gönder")));
-        send_tab_lbl.add_css_class("caption");
         send_tab_box.append(&send_tab_icon);
         send_tab_box.append(&send_tab_lbl);
         send_tab_btn.set_child(Some(&send_tab_box));
@@ -590,8 +614,10 @@ impl RelayWindow {
             tiles: Rc::new(RefCell::new(HashMap::new())),
             active_consent_dialogs: Rc::new(RefCell::new(HashMap::new())),
             toast_overlay,
-            vis_dropdown: vis_dropdown.clone(),
-            vis_temp_check: vis_temp_check.clone(),
+            vis_everyone_btn: vis_everyone_btn.clone(),
+            vis_temp_btn: vis_temp_btn.clone(),
+            vis_hidden_btn: vis_hidden_btn.clone(),
+            vis_status_lbl,
             updating_vis_ui: Rc::new(RefCell::new(false)),
             scan_spinner,
             recv_tab_btn,
@@ -667,11 +693,19 @@ impl RelayWindow {
         {
             let st = state.clone();
             make_vis_btn.connect_clicked(move |_| {
-                *st.updating_vis_ui.borrow_mut() = true;
-                st.vis_dropdown.set_selected(0);
-                st.vis_temp_check.set_active(false);
-                *st.updating_vis_ui.borrow_mut() = false;
-                st.apply_visibility_choice(Visibility::Visible);
+                st.set_visibility_external(Visibility::Visible);
+            });
+        }
+        {
+            let st = state.clone();
+            folder_chip_btn.connect_clicked(move |_| {
+                let folder = st.config.borrow().download_dir.clone();
+                let file = gio::File::for_path(&folder);
+                gtk::FileLauncher::new(Some(&file)).launch(
+                    Some(&st.window),
+                    gio::Cancellable::NONE,
+                    |_| {},
+                );
             });
         }
 
@@ -696,43 +730,32 @@ impl RelayWindow {
             });
         }
 
-        // Visibility controls
+        // Visibility 3-way segmented pill controls
         {
             let st = state.clone();
-            vis_dropdown.connect_selected_notify(move |dd| {
-                if *st.updating_vis_ui.borrow() {
+            vis_everyone_btn.connect_toggled(move |btn| {
+                if *st.updating_vis_ui.borrow() || !btn.is_active() {
                     return;
                 }
-                let vis = if dd.selected() == 1 {
-                    *st.updating_vis_ui.borrow_mut() = true;
-                    st.vis_temp_check.set_active(false);
-                    *st.updating_vis_ui.borrow_mut() = false;
-                    Visibility::Invisible
-                } else if st.vis_temp_check.is_active() {
-                    Visibility::Temporarily
-                } else {
-                    Visibility::Visible
-                };
-                st.apply_visibility_choice(vis);
+                st.apply_visibility_choice(Visibility::Visible);
             });
         }
         {
             let st = state.clone();
-            vis_temp_check.connect_toggled(move |chk| {
-                if *st.updating_vis_ui.borrow() {
+            vis_temp_btn.connect_toggled(move |btn| {
+                if *st.updating_vis_ui.borrow() || !btn.is_active() {
                     return;
                 }
-                let vis = if chk.is_active() {
-                    *st.updating_vis_ui.borrow_mut() = true;
-                    st.vis_dropdown.set_selected(0);
-                    *st.updating_vis_ui.borrow_mut() = false;
-                    Visibility::Temporarily
-                } else if st.vis_dropdown.selected() == 1 {
-                    Visibility::Invisible
-                } else {
-                    Visibility::Visible
-                };
-                st.apply_visibility_choice(vis);
+                st.apply_visibility_choice(Visibility::Temporarily);
+            });
+        }
+        {
+            let st = state.clone();
+            vis_hidden_btn.connect_toggled(move |btn| {
+                if *st.updating_vis_ui.borrow() || !btn.is_active() {
+                    return;
+                }
+                st.apply_visibility_choice(Visibility::Invisible);
             });
         }
 
@@ -833,28 +856,44 @@ impl RelayWindow {
             recv_spinner.set_draw_func(move |_, cr, w, h| {
                 let cx = w as f64 / 2.0;
                 let cy = h as f64 / 2.0;
-                let max_r = (w.min(h) as f64 / 2.0) - 4.0;
-                let t = (phase.get() / TAU).fract();
+                let max_r = (w.min(h) as f64 / 2.0) - 3.0;
+                let t1 = (phase.get() / TAU).fract();
+                let t2 = (t1 + 0.5).fract();
 
-                // Expanding radar ripple
-                let ripple_r = 12.0 + t * (max_r - 12.0);
-                let ripple_alpha = (1.0 - t) * 0.45;
+                // Dual expanding radar ripples
+                for t in [t1, t2] {
+                    let r = 20.0 + t * (max_r - 20.0);
+                    let alpha = (1.0 - t) * 0.34;
+                    cr.set_line_width(1.8);
+                    cr.set_source_rgba(0.22, 0.74, 0.97, alpha);
+                    cr.arc(cx, cy, r, 0.0, TAU);
+                    let _ = cr.stroke();
+                }
+
+                // Soft inner circle
+                cr.set_source_rgba(0.23, 0.51, 0.96, 0.16);
+                cr.arc(cx, cy, 24.0, 0.0, TAU);
+                let _ = cr.fill();
+
                 cr.set_line_width(2.0);
-                cr.set_source_rgba(0.23, 0.51, 0.96, ripple_alpha);
-                cr.arc(cx, cy, ripple_r, 0.0, TAU);
+                cr.set_source_rgba(0.22, 0.74, 0.97, 0.55);
+                cr.arc(cx, cy, 24.0, 0.0, TAU);
                 let _ = cr.stroke();
 
-                // Base ring + rotating arc
-                let ring_r = max_r * 0.68;
-                cr.set_line_width(3.6);
+                // Crisp minimalist download emblem in center
+                cr.set_source_rgba(0.88, 0.96, 1.0, 0.96);
+                cr.set_line_width(2.6);
                 cr.set_line_cap(cairo::LineCap::Round);
-                cr.set_source_rgba(0.23, 0.51, 0.96, 0.18);
-                cr.arc(cx, cy, ring_r, 0.0, TAU);
+                cr.set_line_join(cairo::LineJoin::Round);
+                cr.move_to(cx, cy - 8.5);
+                cr.line_to(cx, cy + 4.5);
                 let _ = cr.stroke();
-
-                let start = phase.get() - FRAC_PI_2;
-                cr.set_source_rgba(0.23, 0.51, 0.96, 0.95);
-                cr.arc(cx, cy, ring_r, start, start + 2.1);
+                cr.move_to(cx - 5.5, cy - 0.5);
+                cr.line_to(cx, cy + 5.0);
+                cr.line_to(cx + 5.5, cy - 0.5);
+                let _ = cr.stroke();
+                cr.move_to(cx - 7.5, cy + 9.0);
+                cr.line_to(cx + 7.5, cy + 9.0);
                 let _ = cr.stroke();
             });
         }
@@ -1057,17 +1096,33 @@ impl RelayWindow {
         match vis {
             Visibility::Visible => {
                 self.status_dot.add_css_class("visible");
+                self.vis_status_lbl
+                    .set_text(tr("Receiving: On (Everyone)", "Alıma Açık (Herkes)"));
                 self.recv_hidden_banner.set_visible(false);
             }
             Visibility::Temporarily => {
                 self.status_dot.add_css_class("temp");
+                self.vis_status_lbl
+                    .set_text(tr("Receiving: 60 s", "Alıma Açık (60 sn)"));
                 self.recv_hidden_banner.set_visible(false);
             }
             Visibility::Invisible => {
                 self.status_dot.add_css_class("hidden");
+                self.vis_status_lbl
+                    .set_text(tr("Receiving: Off (Hidden)", "Alıma Kapalı (Gizli)"));
                 self.recv_hidden_banner.set_visible(true);
             }
         }
+    }
+
+    fn sync_vis_buttons(&self, vis: &Visibility) {
+        *self.updating_vis_ui.borrow_mut() = true;
+        match vis {
+            Visibility::Visible => self.vis_everyone_btn.set_active(true),
+            Visibility::Temporarily => self.vis_temp_btn.set_active(true),
+            Visibility::Invisible => self.vis_hidden_btn.set_active(true),
+        }
+        *self.updating_vis_ui.borrow_mut() = false;
     }
 
     fn apply_visibility_choice(&self, vis: Visibility) {
@@ -1084,22 +1139,7 @@ impl RelayWindow {
     }
 
     pub fn set_visibility_external(&self, vis: Visibility) {
-        *self.updating_vis_ui.borrow_mut() = true;
-        match vis {
-            Visibility::Visible => {
-                self.vis_dropdown.set_selected(0);
-                self.vis_temp_check.set_active(false);
-            }
-            Visibility::Temporarily => {
-                self.vis_dropdown.set_selected(0);
-                self.vis_temp_check.set_active(true);
-            }
-            Visibility::Invisible => {
-                self.vis_dropdown.set_selected(1);
-                self.vis_temp_check.set_active(false);
-            }
-        }
-        *self.updating_vis_ui.borrow_mut() = false;
+        self.sync_vis_buttons(&vis);
         self.apply_visibility_choice(vis);
     }
 
@@ -1365,22 +1405,7 @@ impl RelayWindow {
                 self.show_toast(&err);
             }
             UiEvent::VisibilityChanged(vis) => {
-                *self.updating_vis_ui.borrow_mut() = true;
-                match vis {
-                    Visibility::Visible => {
-                        self.vis_dropdown.set_selected(0);
-                        self.vis_temp_check.set_active(false);
-                    }
-                    Visibility::Temporarily => {
-                        self.vis_dropdown.set_selected(0);
-                        self.vis_temp_check.set_active(true);
-                    }
-                    Visibility::Invisible => {
-                        self.vis_dropdown.set_selected(1);
-                        self.vis_temp_check.set_active(false);
-                    }
-                }
-                *self.updating_vis_ui.borrow_mut() = false;
+                self.sync_vis_buttons(&vis);
                 self.update_visibility_indicators(&vis);
                 self.tray_handle.update(move |t| {
                     t.visibility = vis;

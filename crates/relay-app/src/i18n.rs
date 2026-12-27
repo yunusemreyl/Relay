@@ -715,6 +715,22 @@ fn translate_extra(en: &str, lang: Lang) -> Option<&'static str> {
             "Ligado · A preparar Wi-Fi Direct…",
             "Подключено · Подготовка Wi-Fi Direct…",
         ],
+        "Select this computer in Quick Share on your phone" => [
+            "Wählen Sie diesen Computer in Quick Share auf Ihrem Telefon",
+            "Sélectionnez cet ordinateur dans Quick Share sur votre téléphone",
+            "Selecciona este equipo en Quick Share en tu teléfono",
+            "Seleziona questo computer in Quick Share sul telefono",
+            "Selecione este computador no Quick Share do telemóvel",
+            "Выберите этот компьютер в Quick Share на телефоне",
+        ],
+        "60 s" => [
+            "60 s",
+            "60 s",
+            "60 s",
+            "60 s",
+            "60 s",
+            "60 с",
+        ],
         _ => return None,
     };
 

@@ -1,12 +1,28 @@
 [Desktop Entry]
 Name=Relay
-GenericName=Hızlı Dosya Paylaşımı
-Comment=BLE ve 5 GHz Wi-Fi Direct ile yüksek hızlı Quick Share istemcisi
-Exec=/usr/local/bin/relay %U
+GenericName=Fast File Sharing
+GenericName[tr]=Hızlı Dosya Paylaşımı
+Comment=High-speed Quick Share client over BLE and 5 GHz Wi-Fi Direct
+Comment[tr]=BLE ve 5 GHz Wi-Fi Direct ile yüksek hızlı Quick Share istemcisi
+Exec=/usr/local/bin/relay %F
 Icon=io.github.yunus.Relay
 Terminal=false
 Type=Application
 Categories=Network;FileTransfer;GTK;
+MimeType=application/octet-stream;image/*;video/*;audio/*;text/plain;application/pdf;application/zip;application/x-tar;application/gzip;
 StartupNotify=true
 StartupWMClass=io.github.yunus.Relay
 Keywords=Quick Share;Nearby;Share;Dosya;Paylaş;Relay;
+Actions=SendFiles;
+
+[Desktop Action SendFiles]
+Name=Send with Relay
+Name[tr]=Relay ile Gönder
+Name[de]=Mit Relay senden
+Name[fr]=Envoyer avec Relay
+Name[es]=Enviar con Relay
+Name[it]=Invia con Relay
+Name[pt]=Enviar com Relay
+Name[ru]=Отправить через Relay
+Icon=io.github.yunus.Relay
+Exec=/usr/local/bin/relay %F

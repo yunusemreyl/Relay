@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 from typing import List
 
@@ -42,8 +43,9 @@ class RelayMenuProvider(GObject.GObject, Nautilus.MenuProvider):
         paths = [p for p in paths if p]
         if not paths:
             return
+        relay_bin = shutil.which("relay") or "/usr/local/bin/relay"
         try:
-            subprocess.Popen(["/usr/local/bin/relay", *paths])
+            subprocess.Popen([relay_bin, *paths])
         except Exception as e:
             print("Relay Nautilus error:", e)
 
@@ -51,9 +53,12 @@ class RelayMenuProvider(GObject.GObject, Nautilus.MenuProvider):
         if len(files) == 0 or any(f.is_directory() for f in files):
             return []
 
+        label = _detect_label()
         item = Nautilus.MenuItem(
             name="RelayMenuProvider::SendFiles",
-            label=_detect_label(),
+            label=label,
+            tip=label,
+            icon="io.github.yunus.Relay",
         )
         item.connect("activate", self.on_menu_item_activate, files)
         return [item]
